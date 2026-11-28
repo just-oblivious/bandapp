@@ -5,6 +5,7 @@ import (
 	"bandapp/internal/store"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 type cityGroup struct {
@@ -28,7 +29,8 @@ func (s *server) listVenues(w http.ResponseWriter, r *http.Request) {
 	// Venues are sorted by city, so grouping only needs to look at the last group.
 	var cities []cityGroup
 	for _, v := range venues {
-		if n := len(cities); n == 0 || cities[n-1].City != v.City {
+		// Cities are sorted ignoring case, so group them ignoring case too.
+		if n := len(cities); n == 0 || !strings.EqualFold(cities[n-1].City, v.City) {
 			cities = append(cities, cityGroup{City: v.City})
 		}
 		g := &cities[len(cities)-1]
@@ -112,6 +114,7 @@ func (s *server) createVenue(w http.ResponseWriter, r *http.Request) {
 	venue := models.VenueCreate{Name: name, City: city, Logo: logo, Note: optional(r, "note")}
 	id, err := s.store.CreateVenue(r.Context(), &venue)
 	if err != nil {
+		err = duplicateName(err, "venue", name)
 		s.fail(w, r, err)
 		return
 	}
@@ -151,6 +154,7 @@ func (s *server) updateVenue(w http.ResponseWriter, r *http.Request) {
 
 	patch := models.VenuePatch{ID: id, Name: &name, City: &city, Logo: logo, Note: ptr(formValue(r, "note"))}
 	if err := s.store.UpdateVenue(r.Context(), &patch); err != nil {
+		err = duplicateName(err, "venue", name)
 		s.fail(w, r, err)
 		return
 	}

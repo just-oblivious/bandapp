@@ -11,6 +11,10 @@ they took place at.
 - **Venues** have a name, city, logo and note, are grouped by city, and list
   the events held there.
 
+Band and venue names are unique ignoring case. A database from an older
+version that already holds names differing only in case keeps working; the
+server logs a warning at startup until those duplicates are renamed.
+
 Every list has a search box, and every record can be created, edited and
 deleted. When you add an event, band and venue names autocomplete, and a band
 that doesn't exist yet is created from just its name.

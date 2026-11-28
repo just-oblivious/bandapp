@@ -43,22 +43,24 @@ func (s *Store) UpdateVenue(ctx context.Context, venue *models.VenuePatch) error
 	q, args := b.UpdateSQL("venue", "venue_id = ?")
 	args = append(args, venue.ID)
 
-	if _, err := s.db.ExecContext(ctx, q, args...); err != nil {
+	res, err := s.db.ExecContext(ctx, q, args...)
+	if err != nil {
 		return fmt.Errorf("error updating venue %d: %w", venue.ID, err)
 	}
 
-	return nil
+	return checkAffected(res, "venue", venue.ID)
 }
 
 // DeleteVenue deletes a venue.
 func (s *Store) DeleteVenue(ctx context.Context, id int64) error {
 	q := "DELETE FROM venue WHERE venue_id = ?;"
 
-	if _, err := s.db.ExecContext(ctx, q, id); err != nil {
+	res, err := s.db.ExecContext(ctx, q, id)
+	if err != nil {
 		return fmt.Errorf("error deleting venue %d: %w", id, err)
 	}
 
-	return nil
+	return checkAffected(res, "venue", id)
 }
 
 // ListVenues lists venues ordered by city and name. A non-empty query filters on
@@ -67,7 +69,7 @@ func (s *Store) ListVenues(ctx context.Context, query string) ([]models.VenueVie
 	q := `
 	SELECT venue_id, venue_name, venue_city, venue_note, coalesce(logo_version(venue_logo), '')
 	FROM venue
-	WHERE ? = '' OR venue_name LIKE ? OR venue_city LIKE ?
+	WHERE ? = '' OR venue_name LIKE ? ESCAPE '\' OR venue_city LIKE ? ESCAPE '\'
 	ORDER BY venue_city COLLATE NOCASE, venue_name COLLATE NOCASE;
 	`
 	p := likePattern(query)

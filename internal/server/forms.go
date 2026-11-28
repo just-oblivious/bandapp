@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bandapp/internal/store"
 	"bytes"
 	"errors"
 	"fmt"
@@ -108,4 +109,13 @@ func imageContentType(data []byte) string {
 		}
 	}
 	return ct
+}
+
+// duplicateName explains a constraint error from saving a band or venue, which
+// means another one already has that name (names are unique ignoring case).
+func duplicateName(err error, kind, name string) error {
+	if !store.IsConstraintError(err) {
+		return err
+	}
+	return fmt.Errorf("a %s named %q already exists (names are unique ignoring case): %w", kind, name, err)
 }

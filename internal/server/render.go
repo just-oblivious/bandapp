@@ -277,6 +277,8 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		w.Header().Set("HX-Retarget", "#toast")
 		w.Header().Set("HX-Reswap", "innerHTML")
 		w.Header().Set("HX-Reselect", ".error-box")
+		// Keep the address bar on the page that is still shown, not on the form action.
+		w.Header().Set("HX-Push-Url", "false")
 		w.WriteHeader(status)
 		_, _ = buf.WriteTo(w)
 		return

@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"log"
 	"strconv"
+	"strings"
 
 	"modernc.org/sqlite"
 )
@@ -108,6 +110,34 @@ func (s *Store) init(ctx context.Context) error {
 		return fmt.Errorf("error initializing database: %w", err)
 	}
 
+	// Names are looked up case-insensitively, so they must be unique ignoring case too.
+	// Older databases may already hold names that differ only in case; they keep
+	// working, and the index is created once those duplicates are renamed.
+	indexes := []string{
+		"CREATE UNIQUE INDEX IF NOT EXISTS band_name_nocase ON band(band_name COLLATE NOCASE);",
+		"CREATE UNIQUE INDEX IF NOT EXISTS venue_name_nocase ON venue(venue_name COLLATE NOCASE);",
+	}
+	for _, q := range indexes {
+		if _, err := s.db.ExecContext(ctx, q); err != nil {
+			if !IsConstraintError(err) {
+				return fmt.Errorf("error initializing database: %w", err)
+			}
+			log.Printf("warning: names that differ only in case exist, rename them to enforce unique names: %v", err)
+		}
+	}
+
+	return nil
+}
+
+// checkAffected returns ErrNotFound when res affected no rows.
+func checkAffected(res sql.Result, what string, id int64) error {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error checking %s %d: %w", what, id, err)
+	}
+	if n == 0 {
+		return fmt.Errorf("%s %d: %w", what, id, ErrNotFound)
+	}
 	return nil
 }
 
@@ -117,7 +147,9 @@ func (s *Store) Close() error {
 }
 
 // likePattern turns a search query into a LIKE pattern matching anywhere in a value.
+// LIKE wildcards in the query are escaped, so queries using it need ESCAPE '\'.
 func likePattern(q string) string {
+	q = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
 	return "%" + q + "%"
 }
 

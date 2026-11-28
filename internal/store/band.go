@@ -41,22 +41,24 @@ func (s *Store) UpdateBand(ctx context.Context, band *models.BandPatch) error {
 	q, args := b.UpdateSQL("band", "band_id = ?")
 	args = append(args, band.ID)
 
-	if _, err := s.db.ExecContext(ctx, q, args...); err != nil {
+	res, err := s.db.ExecContext(ctx, q, args...)
+	if err != nil {
 		return fmt.Errorf("error updating band %d: %w", band.ID, err)
 	}
 
-	return nil
+	return checkAffected(res, "band", band.ID)
 }
 
 // DeleteBand deletes a band.
 func (s *Store) DeleteBand(ctx context.Context, id int64) error {
 	q := "DELETE FROM band WHERE band_id = ?;"
 
-	if _, err := s.db.ExecContext(ctx, q, id); err != nil {
+	res, err := s.db.ExecContext(ctx, q, id)
+	if err != nil {
 		return fmt.Errorf("error deleting band %d: %w", id, err)
 	}
 
-	return nil
+	return checkAffected(res, "band", id)
 }
 
 // ListBands lists bands alphabetically. A non-empty query filters on band name.
@@ -65,7 +67,7 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 	q := `
 	SELECT band_id, band_name, coalesce(logo_version(band_logo), '')
 	FROM band
-	WHERE ? = '' OR band_name LIKE ?
+	WHERE ? = '' OR band_name LIKE ? ESCAPE '\'
 	ORDER BY band_name COLLATE NOCASE;
 	`
 	rows, err := s.db.QueryContext(ctx, q, query, likePattern(query))

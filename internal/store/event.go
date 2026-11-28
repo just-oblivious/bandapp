@@ -60,17 +60,25 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 	}
 	defer tx.Rollback() //nolint:errcheck // no-op after commit
 
-	if err := updateEventBands(ctx, tx, event.ID, event.BandIDs); err != nil {
-		return err
-	}
-
+	// Update the event row first, so a missing event is reported as not found
+	// rather than as a foreign key error from the band associations.
+	var res sql.Result
 	if len(b.cols) > 0 {
 		q, args := b.UpdateSQL("event", "event_id = ?")
 		args = append(args, event.ID)
+		res, err = tx.ExecContext(ctx, q, args...)
+	} else {
+		res, err = tx.ExecContext(ctx, "UPDATE event SET event_id = event_id WHERE event_id = ?", event.ID)
+	}
+	if err != nil {
+		return fmt.Errorf("error updating event %d: %w", event.ID, err)
+	}
+	if err := checkAffected(res, "event", event.ID); err != nil {
+		return err
+	}
 
-		if _, err := tx.ExecContext(ctx, q, args...); err != nil {
-			return fmt.Errorf("error updating event %d: %w", event.ID, err)
-		}
+	if err := updateEventBands(ctx, tx, event.ID, event.BandIDs); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -84,11 +92,12 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 func (s *Store) DeleteEvent(ctx context.Context, id int64) error {
 	q := "DELETE FROM event WHERE event_id = ?;"
 
-	if _, err := s.db.ExecContext(ctx, q, id); err != nil {
+	res, err := s.db.ExecContext(ctx, q, id)
+	if err != nil {
 		return fmt.Errorf("error deleting event %d: %w", id, err)
 	}
 
-	return nil
+	return checkAffected(res, "event", id)
 }
 
 // updateEventBands associates bands with an event, play order is determined by the order of bandIDs.
@@ -138,10 +147,10 @@ func (s *Store) ListEvents(ctx context.Context, query string) ([]models.EventVie
 	}
 
 	where := `(
-		e.event_date LIKE ?1 OR e.event_name LIKE ?1 OR v.venue_name LIKE ?1 OR v.venue_city LIKE ?1
+		e.event_date LIKE ?1 ESCAPE '\' OR e.event_name LIKE ?1 ESCAPE '\' OR v.venue_name LIKE ?1 ESCAPE '\' OR v.venue_city LIKE ?1 ESCAPE '\'
 		OR EXISTS (
 			SELECT 1 FROM band_event AS sbe JOIN band AS sb ON sb.band_id = sbe.band_id
-			WHERE sbe.event_id = e.event_id AND sb.band_name LIKE ?1
+			WHERE sbe.event_id = e.event_id AND sb.band_name LIKE ?1 ESCAPE '\'
 		)
 	)`
 	return s.listEvents(ctx, where, likePattern(query))
