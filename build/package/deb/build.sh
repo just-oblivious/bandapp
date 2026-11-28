@@ -5,7 +5,7 @@
 #
 # Environment:
 #   ARCH        Debian architecture: amd64 (default) or arm64
-#   VERSION     package version (default: 0.1.0~git<date>.<commit>)
+#   VERSION     package and app version (default: contents of VERSION)
 #   COMMIT      commit for the changelog (default: from git)
 #   MAINTAINER  Maintainer field (default: from git config)
 #   OUT_DIR     output directory (default: bin)
@@ -24,9 +24,7 @@ case "$ARCH" in
 esac
 
 commit=${COMMIT:-$(git rev-parse --short HEAD 2>/dev/null || echo unknown)}
-if [ -z "${VERSION:-}" ]; then
-	VERSION="0.1.0~git$(date -u +%Y%m%d).$commit"
-fi
+VERSION=${VERSION:-$(cat VERSION)}
 
 if [ -z "${MAINTAINER:-}" ]; then
 	MAINTAINER="$(git config user.name 2>/dev/null || echo bandapp) <$(git config user.email 2>/dev/null || echo root@localhost)>"
@@ -45,7 +43,7 @@ install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/lib/systemd/system" \
 	"$stage/usr/share/doc/$pkg" "$stage/usr/share/lintian/overrides"
 
 CGO_ENABLED=0 GOOS=linux GOARCH=$goarch \
-	go build -trimpath -ldflags="-s -w" -o "$stage/usr/bin/$pkg" ./cmd/serve
+	go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "$stage/usr/bin/$pkg" ./cmd/serve
 
 install -m 0644 "$here/bandapp.service" "$stage/usr/lib/systemd/system/$pkg.service"
 install -m 0644 "$here/README" "$stage/usr/share/doc/$pkg/README"

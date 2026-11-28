@@ -23,11 +23,15 @@ func envOr(key, def string) string {
 	return def
 }
 
+// version is set at build time with -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
 	dbPath := flag.String("db", envOr("BANDAPP_DB", "app.db"), "path to the sqlite database (env BANDAPP_DB)")
 	addr := flag.String("addr", envOr("BANDAPP_ADDR", ":8080"), "address to listen on (env BANDAPP_ADDR)")
 	flag.Parse()
 
+	log.Printf("bandapp %s", version)
 	log.Printf("using database %s", *dbPath)
 
 	st, err := store.NewStore(*dbPath)

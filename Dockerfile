@@ -14,8 +14,11 @@ COPY . .
 # cross-compiled for the target platform without cgo.
 ARG TARGETOS=linux
 ARG TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/bandapp ./cmd/serve
+# Defaults to the VERSION file when no --build-arg VERSION is given.
+ARG VERSION
+RUN v=${VERSION:-$(cat VERSION)} && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w -X main.version=$v" -o /out/bandapp ./cmd/serve
 
 # Data directory, owned by the distroless nonroot user (uid 65532).
 RUN mkdir -p /out/data && chown 65532:65532 /out/data
