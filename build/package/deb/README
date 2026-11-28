@@ -1,0 +1,26 @@
+bandapp
+=======
+
+bandapp runs as the systemd service "bandapp" under the "bandapp" user.
+
+  Database:  /var/lib/bandapp/app.db
+  Listens:   127.0.0.1:8080 (put a reverse proxy in front of it)
+  Logs:      journalctl -u bandapp
+
+Change the settings with an override (sudo systemctl edit bandapp):
+
+  [Service]
+  Environment=BANDAPP_ADDR=:8080
+  Environment=BANDAPP_DB=/srv/bandapp/app.db
+  ReadWritePaths=/srv/bandapp
+
+A database outside /var/lib/bandapp needs ReadWritePaths= and a directory the
+bandapp user can write to:
+
+  sudo install -d -o bandapp -g bandapp -m 0750 /srv/bandapp
+
+Back up a running database with:
+
+  sqlite3 /var/lib/bandapp/app.db ".backup /path/to/backup.db"
+
+Removing or purging the package keeps /var/lib/bandapp and the bandapp user.

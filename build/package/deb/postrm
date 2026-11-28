@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+	systemctl --system daemon-reload >/dev/null || true
+fi
+
+if command -v deb-systemd-helper >/dev/null; then
+	if [ "$1" = "remove" ]; then
+		deb-systemd-helper mask bandapp.service >/dev/null || true
+	fi
+	if [ "$1" = "purge" ]; then
+		deb-systemd-helper purge bandapp.service >/dev/null || true
+		deb-systemd-helper unmask bandapp.service >/dev/null || true
+	fi
+fi
+
+# The database in /var/lib/bandapp and the bandapp user are deliberately kept on
+# purge, so reinstalling doesn't lose your event history.
+
+exit 0

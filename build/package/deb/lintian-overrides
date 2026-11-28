@@ -1,0 +1,2 @@
+# Go binaries are statically linked by design (pure Go, CGO_ENABLED=0).
+bandapp: statically-linked-binary [usr/bin/bandapp]

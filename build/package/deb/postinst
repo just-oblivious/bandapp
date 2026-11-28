@@ -1,0 +1,32 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+	if ! getent passwd bandapp >/dev/null; then
+		adduser --system --group --home /var/lib/bandapp \
+			--gecos "bandapp service" bandapp
+	fi
+fi
+
+# Systemd handling, equivalent to what dh_installsystemd generates.
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ]; then
+	deb-systemd-helper unmask bandapp.service >/dev/null || true
+
+	# was-enabled defaults to true, so new installations enable the service.
+	if deb-systemd-helper --quiet was-enabled bandapp.service; then
+		deb-systemd-helper enable bandapp.service >/dev/null || true
+	else
+		deb-systemd-helper update-state bandapp.service >/dev/null || true
+	fi
+
+	if [ -d /run/systemd/system ]; then
+		systemctl --system daemon-reload >/dev/null || true
+		if [ -n "$2" ]; then
+			deb-systemd-invoke restart bandapp.service >/dev/null || true
+		else
+			deb-systemd-invoke start bandapp.service >/dev/null || true
+		fi
+	fi
+fi
+
+exit 0

@@ -1,0 +1,62 @@
+# bandapp systemd unit.
+#
+# Don't edit this file, it is replaced on upgrades. Use an override instead:
+#
+#   sudo systemctl edit bandapp
+#
+# For example, to listen on all interfaces and move the database:
+#
+#   [Service]
+#   Environment=BANDAPP_ADDR=:8080
+#   Environment=BANDAPP_DB=/srv/bandapp/app.db
+#   ReadWritePaths=/srv/bandapp
+#
+# A database outside /var/lib/bandapp needs ReadWritePaths= (the filesystem is
+# read-only for this service otherwise) and a directory writable by the bandapp
+# user: sudo install -d -o bandapp -g bandapp -m 0750 /srv/bandapp
+
+[Unit]
+Description=bandapp live event tracker
+Documentation=file:///usr/share/doc/bandapp/README
+After=network.target
+
+[Service]
+Type=simple
+User=bandapp
+Group=bandapp
+Environment=BANDAPP_DB=/var/lib/bandapp/app.db
+Environment=BANDAPP_ADDR=127.0.0.1:8080
+ExecStart=/usr/bin/bandapp
+Restart=on-failure
+RestartSec=2s
+
+# Creates /var/lib/bandapp owned by the bandapp user.
+StateDirectory=bandapp
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/bandapp
+UMask=0027
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
