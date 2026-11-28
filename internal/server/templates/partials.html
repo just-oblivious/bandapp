@@ -1,0 +1,53 @@
+{{define "bandLogo"}}{{if .LogoVersion}}<img class="logo" src="/bands/{{.ID}}/logo?v={{.LogoVersion}}" alt="" loading="lazy">{{else}}<span class="logo placeholder" style="--hue: {{hue .Name}}">{{initial .Name}}</span>{{end}}{{end}}
+
+{{define "venueLogo"}}{{if .LogoVersion}}<img class="logo" src="/venues/{{.ID}}/logo?v={{.LogoVersion}}" alt="" loading="lazy">{{else}}<span class="logo placeholder" style="--hue: {{hue .Name}}">{{initial .Name}}</span>{{end}}{{end}}
+
+{{define "search"}}
+<input class="search" type="search" name="q" value="{{.Q}}" placeholder="{{.Placeholder}}" autocomplete="off"
+  hx-get="{{.URL}}" hx-trigger="input changed delay:250ms, search" hx-target="#list" hx-select="#list" hx-swap="outerHTML"
+  hx-replace-url="true">
+{{end}}
+
+{{define "dateBadge"}}<span class="date-badge"><span class="dow">{{weekday .}}</span><span class="dom">{{day .}}</span><span class="mon">{{month .}}</span><span class="yr">{{year .}}</span></span>{{end}}
+
+{{define "eventRow"}}
+<li><a class="row event-row" href="/events/{{.ID}}">
+  {{template "dateBadge" .Date}}
+  <span class="row-body">
+    <span class="row-title">{{eventTitle .}}</span>
+    {{with .Venue}}<span class="row-sub">📍 {{.Name}}, {{.City}}</span>{{end}}
+    {{with .Bands}}<span class="row-bands">{{bandNames .}}</span>{{end}}
+  </span>
+</a></li>
+{{end}}
+
+{{define "bandRow"}}
+<li class="band-row">
+  <span class="grip">♪</span>
+  <input type="text" name="band" value="{{.Name}}" list="band-names" placeholder="Band name" autocomplete="off" {{if not .Name}}autofocus{{end}}>
+  <button type="button" class="icon-btn" data-move="up" aria-label="Move up">▲</button>
+  <button type="button" class="icon-btn" data-move="down" aria-label="Move down">▼</button>
+  <button type="button" class="icon-btn danger" data-move="remove" aria-label="Remove">✕</button>
+</li>
+{{end}}
+
+{{define "logoField"}}
+<label class="field">
+  <span>Logo</span>
+  {{with .}}<img class="logo-preview" src="{{.}}" alt="Current logo">{{end}}
+  <input type="file" name="logo" accept="image/*">
+</label>
+{{if .}}<label class="check"><input type="checkbox" name="remove_logo" value="1"> Remove current logo</label>{{end}}
+{{end}}
+
+{{define "error"}}
+<div class="error-box" role="alert">
+  <button type="button" class="icon-btn toast-close" data-dismiss aria-label="Dismiss">✕</button>
+  <strong>{{.Status}} {{.StatusText}}</strong>
+  <p>{{.Message}}</p>
+  <details>
+    <summary>Error chain</summary>
+    <ol class="chain">{{range .Chain}}<li><code>{{.}}</code></li>{{end}}</ol>
+  </details>
+</div>
+{{end}}

@@ -8,6 +8,8 @@ type EventCreate struct {
 	BandIDs *[]int64
 }
 
+// EventPatch holds the fields to change; nil fields are left untouched.
+// A VenueID pointing to 0 removes the venue.
 type EventPatch struct {
 	ID      int64
 	Date    *string

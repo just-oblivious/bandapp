@@ -1,0 +1,25 @@
+{{define "content"}}
+<header class="page-head">
+  <a class="back" href="/bands">‹ Bands</a>
+  <a class="btn small" href="/bands/{{.Band.ID}}/edit">Edit</a>
+</header>
+{{with .Band}}
+<section class="hero">
+  {{if .LogoVersion}}<img class="hero-logo" src="/bands/{{.ID}}/logo?v={{.LogoVersion}}" alt="{{.Name}} logo">{{else}}<span class="hero-logo placeholder" style="--hue: {{hue .Name}}">{{initial .Name}}</span>{{end}}
+  <h1>{{.Name}}</h1>
+</section>
+{{with deref .Note}}<p class="note">{{.}}</p>{{end}}
+{{end}}
+
+<h2 class="section">Seen live {{len .Events}}×</h2>
+{{with .Events}}
+<ul class="list">
+  {{range .}}
+  <li><a class="row event-row" href="/events/{{.ID}}">
+    {{template "dateBadge" .Date}}
+    <span class="row-body"><span class="row-title">{{eventTitle .}}</span>{{with .Venue}}<span class="row-sub">📍 {{.Name}}, {{.City}}</span>{{end}}</span>
+  </a></li>
+  {{end}}
+</ul>
+{{else}}<p class="empty">Not seen live yet.</p>{{end}}
+{{end}}

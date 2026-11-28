@@ -1,0 +1,111 @@
+package server
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+const (
+	maxFormSize = 16 << 20 // 16 MiB, logos included
+	maxLogoSize = 8 << 20
+)
+
+// pathID parses the {id} path value.
+func pathID(r *http.Request) (int64, error) {
+	v := r.PathValue("id")
+	id, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		return 0, badRequest("invalid id %q: %w", v, err)
+	}
+	return id, nil
+}
+
+// parseForm parses a urlencoded or multipart form with a size limit.
+func parseForm(w http.ResponseWriter, r *http.Request) error {
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormSize)
+	err := r.ParseMultipartForm(maxFormSize)
+	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
+		return badRequest("invalid form: %w", err)
+	}
+	return nil
+}
+
+// formValue returns the trimmed form value.
+func formValue(r *http.Request, name string) string {
+	return strings.TrimSpace(r.FormValue(name))
+}
+
+// required returns the trimmed form value, or an error when it is empty.
+func required(r *http.Request, name string) (string, error) {
+	v := formValue(r, name)
+	if v == "" {
+		return "", badRequest("%s is required", name)
+	}
+	return v, nil
+}
+
+// optional returns a pointer to the trimmed form value, or nil when it is empty.
+func optional(r *http.Request, name string) *string {
+	v := formValue(r, name)
+	if v == "" {
+		return nil
+	}
+	return &v
+}
+
+// ptr returns a pointer to v.
+func ptr[T any](v T) *T {
+	return &v
+}
+
+// formLogo reads the uploaded logo. It returns nil when the logo should be left
+// unchanged, and an empty slice when the logo should be removed.
+func formLogo(r *http.Request) (*[]byte, error) {
+	if r.FormValue("remove_logo") != "" {
+		return ptr([]byte{}), nil
+	}
+
+	f, hdr, err := r.FormFile("logo")
+	if errors.Is(err, http.ErrMissingFile) || errors.Is(err, http.ErrNotMultipart) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, badRequest("invalid logo upload: %w", err)
+	}
+	defer f.Close()
+
+	if hdr.Size == 0 {
+		return nil, nil
+	}
+	if hdr.Size > maxLogoSize {
+		return nil, badRequest("logo is too large (%d bytes, max %d)", hdr.Size, maxLogoSize)
+	}
+
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return nil, fmt.Errorf("error reading logo upload: %w", err)
+	}
+
+	if ct := imageContentType(data); !strings.HasPrefix(ct, "image/") {
+		return nil, badRequest("logo must be an image, got %s", ct)
+	}
+
+	return &data, nil
+}
+
+// imageContentType sniffs the content type of image data, including SVG.
+func imageContentType(data []byte) string {
+	ct := http.DetectContentType(data)
+	if strings.HasPrefix(ct, "text/xml") || strings.HasPrefix(ct, "text/plain") {
+		head := data[:min(len(data), 1024)]
+		if bytes.Contains(head, []byte("<svg")) {
+			return "image/svg+xml"
+		}
+	}
+	return ct
+}

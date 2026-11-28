@@ -3,10 +3,50 @@ package store
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
+	"errors"
 	"fmt"
+	"hash/fnv"
+	"strconv"
 
-	_ "modernc.org/sqlite"
+	"modernc.org/sqlite"
 )
+
+// ErrNotFound is returned (wrapped) when a requested record does not exist.
+var ErrNotFound = errors.New("not found")
+
+// sqliteConstraint is the primary result code for SQLITE_CONSTRAINT.
+const sqliteConstraint = 19
+
+func init() {
+	// logo_version returns a short fingerprint of a blob, used to version logo URLs
+	// so browsers can cache them indefinitely.
+	err := sqlite.RegisterDeterministicScalarFunction("logo_version", 1,
+		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+			b, ok := args[0].([]byte)
+			if !ok || len(b) == 0 {
+				return nil, nil
+			}
+			return LogoVersion(b), nil
+		})
+	if err != nil {
+		panic(err)
+	}
+}
+
+// LogoVersion returns a short fingerprint of logo data.
+func LogoVersion(b []byte) string {
+	h := fnv.New64a()
+	h.Write(b)
+	return strconv.FormatUint(h.Sum64(), 36)
+}
+
+// IsConstraintError reports whether err is caused by a sqlite constraint violation
+// (UNIQUE, NOT NULL, FOREIGN KEY, ...).
+func IsConstraintError(err error) bool {
+	var se *sqlite.Error
+	return errors.As(err, &se) && se.Code()&0xff == sqliteConstraint
+}
 
 type Store struct {
 	db *sql.DB
@@ -14,8 +54,8 @@ type Store struct {
 
 // NewStore initializes the db and returns a new Store.
 func NewStore(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(ON)", path))
-
+	dsn := fmt.Sprintf("file:%s?_pragma=foreign_keys(ON)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)", path)
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("error opening db %s: %w", path, err)
 	}
@@ -74,4 +114,9 @@ func (s *Store) init(ctx context.Context) error {
 // Close closes the database.
 func (s *Store) Close() error {
 	return s.db.Close()
+}
+
+// likePattern turns a search query into a LIKE pattern matching anywhere in a value.
+func likePattern(q string) string {
+	return "%" + q + "%"
 }

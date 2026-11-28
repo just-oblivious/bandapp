@@ -1,0 +1,20 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>Bands</h1>
+  <a class="fab" href="/bands/new" aria-label="New band">＋</a>
+</header>
+{{template "search" dict "URL" "/bands" "Q" .Q "Placeholder" "Search bands…"}}
+<div id="list">
+  {{with .Bands}}
+  <ul class="list">
+    {{range .}}
+    <li><a class="row" href="/bands/{{.ID}}">
+      {{template "bandLogo" .}}
+      <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+      <span class="chev">›</span>
+    </a></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="empty">{{if .Q}}No band matches “{{.Q}}”.{{else}}No bands yet.{{end}}</p>{{end}}
+</div>
+{{end}}

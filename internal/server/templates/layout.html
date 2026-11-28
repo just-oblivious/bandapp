@@ -1,0 +1,27 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120d1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>{{.Title}} · bandapp</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js"></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body hx-boost:inherited="true">
+<main class="page{{if .Form}} no-tabs{{end}}">
+{{template "content" .Data}}
+</main>
+<div id="toast" class="toast" aria-live="polite"></div>
+{{if not .Form}}
+<nav class="tabbar">
+  <a href="/events" class="tab{{if eq .Tab "events"}} active{{end}}"><span class="tab-icon">🎟️</span><span>Events</span></a>
+  <a href="/bands" class="tab{{if eq .Tab "bands"}} active{{end}}"><span class="tab-icon">🎸</span><span>Bands</span></a>
+  <a href="/venues" class="tab{{if eq .Tab "venues"}} active{{end}}"><span class="tab-icon">🏟️</span><span>Venues</span></a>
+</nav>
+{{end}}
+</body>
+</html>{{end}}

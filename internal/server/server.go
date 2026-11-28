@@ -1,17 +1,108 @@
+// Package server implements the bandapp web UI.
 package server
 
 import (
 	"bandapp/internal/store"
 	"embed"
+	"fmt"
+	"log"
 	"net/http"
+	"time"
 )
 
-//go:embed static/*
-
+//go:embed static
 var static embed.FS
 
-func Serve(store *store.Store, addr string) error {
-	http.Handle("/static/", http.FileServerFS(static))
+type server struct {
+	store *store.Store
+	tmpl  *templates
+}
 
-	return http.ListenAndServe(addr, nil)
+// Serve starts the HTTP server on addr.
+func Serve(st *store.Store, addr string) error {
+	tmpl, err := loadTemplates()
+	if err != nil {
+		return err
+	}
+
+	s := &server{store: st, tmpl: tmpl}
+
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           logRequests(s.routes()),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	log.Printf("listening on %s", addr)
+	if err := srv.ListenAndServe(); err != nil {
+		return fmt.Errorf("server error: %w", err)
+	}
+	return nil
+}
+
+func (s *server) routes() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.Handle("GET /static/", cacheFor(24*time.Hour, http.FileServerFS(static)))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/events", http.StatusFound)
+	})
+
+	mux.HandleFunc("GET /events", s.listEvents)
+	mux.HandleFunc("GET /events/new", s.newEvent)
+	mux.HandleFunc("GET /events/band-row", s.eventBandRow)
+	mux.HandleFunc("POST /events", s.createEvent)
+	mux.HandleFunc("GET /events/{id}", s.showEvent)
+	mux.HandleFunc("GET /events/{id}/edit", s.editEvent)
+	mux.HandleFunc("POST /events/{id}", s.updateEvent)
+	mux.HandleFunc("POST /events/{id}/delete", s.deleteEvent)
+
+	mux.HandleFunc("GET /bands", s.listBands)
+	mux.HandleFunc("GET /bands/new", s.newBand)
+	mux.HandleFunc("POST /bands", s.createBand)
+	mux.HandleFunc("GET /bands/{id}", s.showBand)
+	mux.HandleFunc("GET /bands/{id}/edit", s.editBand)
+	mux.HandleFunc("GET /bands/{id}/logo", s.bandLogo)
+	mux.HandleFunc("POST /bands/{id}", s.updateBand)
+	mux.HandleFunc("POST /bands/{id}/delete", s.deleteBand)
+
+	mux.HandleFunc("GET /venues", s.listVenues)
+	mux.HandleFunc("GET /venues/new", s.newVenue)
+	mux.HandleFunc("POST /venues", s.createVenue)
+	mux.HandleFunc("GET /venues/{id}", s.showVenue)
+	mux.HandleFunc("GET /venues/{id}/edit", s.editVenue)
+	mux.HandleFunc("GET /venues/{id}/logo", s.venueLogo)
+	mux.HandleFunc("POST /venues/{id}", s.updateVenue)
+	mux.HandleFunc("POST /venues/{id}/delete", s.deleteVenue)
+
+	return mux
+}
+
+// cacheFor sets a Cache-Control header on all responses of h.
+func cacheFor(d time.Duration, h http.Handler) http.Handler {
+	v := fmt.Sprintf("public, max-age=%d", int(d.Seconds()))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", v)
+		h.ServeHTTP(w, r)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// logRequests logs every request with its response status and duration.
+func logRequests(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		h.ServeHTTP(rec, r)
+		log.Printf("%s %s %d %s", r.Method, r.URL.RequestURI(), rec.status, time.Since(start).Round(time.Microsecond))
+	})
 }

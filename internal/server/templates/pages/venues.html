@@ -1,0 +1,21 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>Venues</h1>
+  <a class="fab" href="/venues/new" aria-label="New venue">＋</a>
+</header>
+{{template "search" dict "URL" "/venues" "Q" .Q "Placeholder" "Search venues or cities…"}}
+<div id="list">
+  {{range .Cities}}
+  <h2 class="divider city">{{.City}}</h2>
+  <ul class="list">
+    {{range .Venues}}
+    <li><a class="row" href="/venues/{{.ID}}">
+      {{template "venueLogo" .}}
+      <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+      <span class="chev">›</span>
+    </a></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="empty">{{if .Q}}No venue matches “{{.Q}}”.{{else}}No venues yet.{{end}}</p>{{end}}
+</div>
+{{end}}

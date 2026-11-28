@@ -4,7 +4,6 @@ import (
 	"bandapp/internal/models"
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 )
 
@@ -15,7 +14,7 @@ func (s *Store) CreateEvent(ctx context.Context, event *models.EventCreate) (int
 	b.AddString("event_date", &event.Date)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
-	b.AddInt64("venue_id", event.VenueID)
+	b.AddRef("venue_id", event.VenueID)
 
 	q, args := b.InsertSQL("event")
 
@@ -23,18 +22,27 @@ func (s *Store) CreateEvent(ctx context.Context, event *models.EventCreate) (int
 	if err != nil {
 		return 0, fmt.Errorf("transaction error: %w", err)
 	}
+	defer tx.Rollback() //nolint:errcheck // no-op after commit
 
 	res, err := tx.ExecContext(ctx, q, args...)
 	if err != nil {
-		return 0, fmt.Errorf("error creating event: %w", errors.Join(err, tx.Rollback()))
+		return 0, fmt.Errorf("error creating event: %w", err)
 	}
+
 	eventID, err := res.LastInsertId()
+	if err != nil {
+		return 0, fmt.Errorf("error creating event: %w", err)
+	}
 
 	if err := updateEventBands(ctx, tx, eventID, event.BandIDs); err != nil {
-		return 0, errors.Join(err, tx.Rollback())
+		return 0, err
 	}
 
-	return eventID, tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("error creating event: %w", err)
+	}
+
+	return eventID, nil
 }
 
 // UpdateEvent patches an event record.
@@ -44,29 +52,32 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 	b.AddString("event_date", event.Date)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
-	b.AddInt64("venue_id", event.VenueID)
+	b.AddRef("venue_id", event.VenueID)
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("transaction error: %w", err)
 	}
+	defer tx.Rollback() //nolint:errcheck // no-op after commit
 
 	if err := updateEventBands(ctx, tx, event.ID, event.BandIDs); err != nil {
-		return errors.Join(err, tx.Rollback())
+		return err
 	}
 
-	if len(b.cols) == 0 {
-		return tx.Commit()
+	if len(b.cols) > 0 {
+		q, args := b.UpdateSQL("event", "event_id = ?")
+		args = append(args, event.ID)
+
+		if _, err := tx.ExecContext(ctx, q, args...); err != nil {
+			return fmt.Errorf("error updating event %d: %w", event.ID, err)
+		}
 	}
 
-	q, args := b.UpdateSQL("event", "event_id = ?")
-	args = append(args, event.ID)
-
-	if _, err := tx.ExecContext(ctx, q, args...); err != nil {
-		return fmt.Errorf("error updating event %d: %w", event.ID, errors.Join(err, tx.Rollback()))
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("error updating event %d: %w", event.ID, err)
 	}
 
-	return tx.Commit()
+	return nil
 }
 
 // DeleteEvent deletes an event.
@@ -86,7 +97,7 @@ func updateEventBands(ctx context.Context, tx *sql.Tx, eventID int64, bandIDs *[
 		return nil
 	}
 
-	q := "DELETE from band_event WHERE event_id = ?;"
+	q := "DELETE FROM band_event WHERE event_id = ?;"
 	if _, err := tx.ExecContext(ctx, q, eventID); err != nil {
 		return fmt.Errorf("error associating bands with event %d: %w", eventID, err)
 	}
@@ -107,73 +118,118 @@ func updateEventBands(ctx context.Context, tx *sql.Tx, eventID int64, bandIDs *[
 	return nil
 }
 
-// GetEvent gets an event by ID.
+// GetEvent gets an event by ID, including its venue and bands.
 func (s *Store) GetEvent(ctx context.Context, id int64) (models.EventView, error) {
-	row := s.db.QueryRowContext(ctx, "SELECT event_id, event_date, event_name, event_note, venue_id FROM event WHERE venue_id=?;", id)
-
-	var e models.EventView
-	var vid int64 = 0
-
-	if err := row.Scan(&e.ID, &e.Date, &e.Name, &e.Note, &vid); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return e, fmt.Errorf("event not found: %d", id)
-		}
-		return e, err
-	}
-
-	if vid > 0 {
-		v, err := s.GetVenue(ctx, vid)
-		if err != nil {
-			return e, fmt.Errorf("error getting venue for event %d: %w", e.ID, err)
-		}
-		e.Venue = &v
-	}
-
-	bands, err := s.ListBandsForEvent(ctx, e.ID)
+	events, err := s.listEvents(ctx, "e.event_id = ?", id)
 	if err != nil {
-		return e, err
+		return models.EventView{}, fmt.Errorf("error getting event %d: %w", id, err)
 	}
-	e.Bands = bands
-
-	return e, nil
+	if len(events) == 0 {
+		return models.EventView{}, fmt.Errorf("event %d: %w", id, ErrNotFound)
+	}
+	return events[0], nil
 }
 
-// ListEvents lists all events in reverse-chronological order.
-func (s *Store) ListEvents(ctx context.Context) ([]models.EventView, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT event_id, event_date, event_name, event_note, venue_id FROM event;")
+// ListEvents lists events in reverse-chronological order. A non-empty query filters
+// on date, event name, venue name, city, and band names.
+func (s *Store) ListEvents(ctx context.Context, query string) ([]models.EventView, error) {
+	if query == "" {
+		return s.listEvents(ctx, "1 = 1")
+	}
+
+	where := `(
+		e.event_date LIKE ?1 OR e.event_name LIKE ?1 OR v.venue_name LIKE ?1 OR v.venue_city LIKE ?1
+		OR EXISTS (
+			SELECT 1 FROM band_event AS sbe JOIN band AS sb ON sb.band_id = sbe.band_id
+			WHERE sbe.event_id = e.event_id AND sb.band_name LIKE ?1
+		)
+	)`
+	return s.listEvents(ctx, where, likePattern(query))
+}
+
+// ListEventsForBand lists the events a band played at in reverse-chronological order.
+func (s *Store) ListEventsForBand(ctx context.Context, bandID int64) ([]models.EventView, error) {
+	where := "EXISTS (SELECT 1 FROM band_event AS sbe WHERE sbe.event_id = e.event_id AND sbe.band_id = ?)"
+	return s.listEvents(ctx, where, bandID)
+}
+
+// ListEventsForVenue lists the events at a venue in reverse-chronological order.
+func (s *Store) ListEventsForVenue(ctx context.Context, venueID int64) ([]models.EventView, error) {
+	return s.listEvents(ctx, "e.venue_id = ?", venueID)
+}
+
+// listEvents lists events (with venue and bands) matching the where clause, which may
+// reference the event table as e and the venue table as v.
+func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]models.EventView, error) {
+	from := "FROM event AS e LEFT JOIN venue AS v ON v.venue_id = e.venue_id WHERE " + where
+
+	q := `
+	SELECT e.event_id, e.event_date, e.event_name, e.event_note,
+		v.venue_id, v.venue_name, v.venue_city, coalesce(logo_version(v.venue_logo), '')
+	` + from + `
+	ORDER BY e.event_date DESC, e.event_id DESC;`
+
+	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("error listing events: %w", err)
 	}
+	defer rows.Close()
 
 	var events []models.EventView
+	index := make(map[int64]int)
 
 	for rows.Next() {
 		var e models.EventView
-		var vid int64 = 0
+		var vid sql.NullInt64
+		var vname, vcity sql.NullString
+		var vlogo string
 
-		if err := rows.Scan(&e.ID, &e.Date, &e.Name, &e.Note, &vid); err != nil {
+		if err := rows.Scan(&e.ID, &e.Date, &e.Name, &e.Note, &vid, &vname, &vcity, &vlogo); err != nil {
 			return nil, fmt.Errorf("error listing events: %w", err)
 		}
 
-		if vid > 0 {
-			v, err := s.GetVenue(ctx, vid)
-			if err != nil {
-				return nil, fmt.Errorf("error getting venue for event %d: %w", e.ID, err)
-			}
-			e.Venue = &v
+		if vid.Valid {
+			e.Venue = &models.VenueView{ID: vid.Int64, Name: vname.String, City: vcity.String, LogoVersion: vlogo}
 		}
 
-		bands, err := s.ListBandsForEvent(ctx, e.ID)
-		if err != nil {
-			return nil, err
-		}
-		e.Bands = bands
-
+		index[e.ID] = len(events)
 		events = append(events, e)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error listing events: %w", err)
+	}
+
+	if len(events) == 0 {
+		return events, nil
+	}
+
+	bq := `
+	SELECT be.event_id, b.band_id, b.band_name, coalesce(logo_version(b.band_logo), '')
+	FROM band_event AS be
+	JOIN band AS b ON b.band_id = be.band_id
+	WHERE be.event_id IN (SELECT e.event_id ` + from + `)
+	ORDER BY be.event_id, be.play_order;`
+
+	brows, err := s.db.QueryContext(ctx, bq, args...)
+	if err != nil {
+		return nil, fmt.Errorf("error listing bands for events: %w", err)
+	}
+	defer brows.Close()
+
+	for brows.Next() {
+		var eid int64
+		var b models.BandView
+		if err := brows.Scan(&eid, &b.ID, &b.Name, &b.LogoVersion); err != nil {
+			return nil, fmt.Errorf("error listing bands for events: %w", err)
+		}
+		if i, ok := index[eid]; ok {
+			events[i].Bands = append(events[i].Bands, b)
+		}
+	}
+
+	if err := brows.Err(); err != nil {
+		return nil, fmt.Errorf("error listing bands for events: %w", err)
 	}
 
 	return events, nil

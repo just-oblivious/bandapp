@@ -1,0 +1,17 @@
+{{define "content"}}
+<header class="page-head">
+  <a class="back" href="{{if .ID}}/bands/{{.ID}}{{else}}/bands{{end}}">‹ Cancel</a>
+</header>
+<h1>{{if .ID}}Edit band{{else}}New band{{end}}</h1>
+<form class="form" method="post" action="{{if .ID}}/bands/{{.ID}}{{else}}/bands{{end}}" enctype="multipart/form-data" hx-encoding="multipart/form-data">
+  <label class="field"><span>Name</span><input type="text" name="name" value="{{.Name}}" required></label>
+  {{template "logoField" (logoURL "bands" .ID .LogoVersion)}}
+  <label class="field"><span>Notes</span><textarea name="note" rows="5">{{deref .Note}}</textarea></label>
+  <button type="submit" class="btn primary">Save</button>
+</form>
+{{if .ID}}
+<form class="danger-zone" method="post" action="/bands/{{.ID}}/delete" hx-confirm="Delete this band?">
+  <button type="submit" class="btn danger">Delete band</button>
+</form>
+{{end}}
+{{end}}

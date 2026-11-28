@@ -1,0 +1,18 @@
+{{define "content"}}
+<header class="page-head">
+  <a class="back" href="{{if .ID}}/venues/{{.ID}}{{else}}/venues{{end}}">‹ Cancel</a>
+</header>
+<h1>{{if .ID}}Edit venue{{else}}New venue{{end}}</h1>
+<form class="form" method="post" action="{{if .ID}}/venues/{{.ID}}{{else}}/venues{{end}}" enctype="multipart/form-data" hx-encoding="multipart/form-data">
+  <label class="field"><span>Name</span><input type="text" name="name" value="{{.Name}}" required></label>
+  <label class="field"><span>City</span><input type="text" name="city" value="{{.City}}" required></label>
+  {{template "logoField" (logoURL "venues" .ID .LogoVersion)}}
+  <label class="field"><span>Notes</span><textarea name="note" rows="5" placeholder="Lockers, parking, best spot to stand…">{{deref .Note}}</textarea></label>
+  <button type="submit" class="btn primary">Save</button>
+</form>
+{{if .ID}}
+<form class="danger-zone" method="post" action="/venues/{{.ID}}/delete" hx-confirm="Delete this venue?">
+  <button type="submit" class="btn danger">Delete venue</button>
+</form>
+{{end}}
+{{end}}

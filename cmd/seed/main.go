@@ -58,7 +58,7 @@ func main() {
 
 	log.Printf("created event %d", eventID)
 
-	events, err := s.ListEvents(ctx)
+	events, err := s.ListEvents(ctx, "")
 	if err != nil {
 		log.Fatal(err)
 	}

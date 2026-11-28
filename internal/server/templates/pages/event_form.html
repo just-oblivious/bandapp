@@ -1,0 +1,34 @@
+{{define "content"}}
+{{with .Event}}
+<header class="page-head">
+  <a class="back" href="{{if .ID}}/events/{{.ID}}{{else}}/events{{end}}">‹ Cancel</a>
+</header>
+<h1>{{if .ID}}Edit gig{{else}}New gig{{end}}</h1>
+{{end}}
+<form class="form" method="post" action="{{if .Event.ID}}/events/{{.Event.ID}}{{else}}/events{{end}}">
+  <label class="field"><span>Date</span><input type="date" name="date" value="{{.Event.Date}}" required></label>
+  <label class="field"><span>Name</span><input type="text" name="name" value="{{deref .Event.Name}}" placeholder="Tour name, festival, …"></label>
+  <label class="field"><span>Venue</span>
+    <input type="text" name="venue" value="{{with .Event.Venue}}{{.Name}}{{end}}" list="venue-names" placeholder="Start typing…" autocomplete="off">
+  </label>
+  <datalist id="venue-names">{{range .VenueNames}}<option value="{{.}}">{{end}}</datalist>
+
+  <fieldset class="field">
+    <legend>Line-up <small class="muted">(in playing order, new bands are created automatically)</small></legend>
+    <ol id="band-rows" class="band-rows">
+      {{range .Event.Bands}}{{template "bandRow" .}}{{end}}
+    </ol>
+    <button type="button" class="btn ghost" hx-get="/events/band-row" hx-target="#band-rows" hx-swap="beforeend">＋ Add band</button>
+  </fieldset>
+  <datalist id="band-names">{{range .BandNames}}<option value="{{.}}">{{end}}</datalist>
+
+  <label class="field"><span>Notes</span><textarea name="note" rows="5" placeholder="Setlist highlights, who you went with, …">{{deref .Event.Note}}</textarea></label>
+
+  <button type="submit" class="btn primary">Save</button>
+</form>
+{{with .Event}}{{if .ID}}
+<form class="danger-zone" method="post" action="/events/{{.ID}}/delete" hx-confirm="Delete this event?">
+  <button type="submit" class="btn danger">Delete event</button>
+</form>
+{{end}}{{end}}
+{{end}}

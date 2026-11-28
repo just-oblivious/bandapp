@@ -1,0 +1,264 @@
+package server
+
+import (
+	"bandapp/internal/models"
+	"bandapp/internal/store"
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type eventListData struct {
+	Q        string
+	Upcoming []models.EventView
+	Past     []models.EventView
+}
+
+func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
+	q := formValue(r, "q")
+	events, err := s.store.ListEvents(r.Context(), q)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	// Events are sorted newest first, so upcoming events come before past ones.
+	today := time.Now().Format(dateLayout)
+	split := len(events)
+	for i, e := range events {
+		if e.Date < today {
+			split = i
+			break
+		}
+	}
+
+	data := eventListData{Q: q, Upcoming: events[:split], Past: events[split:]}
+	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
+}
+
+func (s *server) showEvent(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	event, err := s.store.GetEvent(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	s.render(w, r, http.StatusOK, "event", page{Tab: "events", Title: eventTitle(event), Data: event})
+}
+
+type eventFormData struct {
+	Event      models.EventView
+	BandNames  []string
+	VenueNames []string
+}
+
+func (s *server) renderEventForm(w http.ResponseWriter, r *http.Request, title string, event models.EventView) {
+	bands, err := s.store.ListBands(r.Context(), "")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	venues, err := s.store.ListVenues(r.Context(), "")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	data := eventFormData{Event: event}
+	for _, b := range bands {
+		data.BandNames = append(data.BandNames, b.Name)
+	}
+	for _, v := range venues {
+		data.VenueNames = append(data.VenueNames, v.Name)
+	}
+
+	s.render(w, r, http.StatusOK, "event_form", page{Tab: "events", Title: title, Data: data})
+}
+
+func (s *server) newEvent(w http.ResponseWriter, r *http.Request) {
+	event := models.EventView{Date: time.Now().Format(dateLayout)}
+	s.renderEventForm(w, r, "New event", event)
+}
+
+func (s *server) editEvent(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	event, err := s.store.GetEvent(r.Context(), id)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	s.renderEventForm(w, r, "Edit event", event)
+}
+
+// eventBandRow returns an empty band input row for the event form.
+func (s *server) eventBandRow(w http.ResponseWriter, r *http.Request) {
+	s.renderPartial(w, r, "bandRow", models.BandView{})
+}
+
+// eventForm holds the parsed event form.
+type eventForm struct {
+	Date    string
+	Name    string
+	Note    string
+	VenueID int64 // 0 means no venue
+	BandIDs []int64
+}
+
+// parseEventForm parses the event form, looking up the venue by name and looking up
+// or creating the bands by name.
+func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventForm, error) {
+	var f eventForm
+
+	if err := parseForm(w, r); err != nil {
+		return f, err
+	}
+
+	date, err := required(r, "date")
+	if err != nil {
+		return f, err
+	}
+	if _, err := time.Parse(dateLayout, date); err != nil {
+		return f, badRequest("invalid date %q: %w", date, err)
+	}
+
+	f.Date = date
+	f.Name = formValue(r, "name")
+	f.Note = formValue(r, "note")
+
+	if venue := formValue(r, "venue"); venue != "" {
+		id, err := s.store.FindVenueIDByName(r.Context(), venue)
+		if errors.Is(err, store.ErrNotFound) {
+			return f, badRequest("venue %q does not exist yet, add it in the venues tab first: %w", venue, err)
+		}
+		if err != nil {
+			return f, err
+		}
+		f.VenueID = id
+	}
+
+	f.BandIDs, err = s.resolveBands(r.Context(), r.Form["band"])
+	if err != nil {
+		return f, err
+	}
+
+	return f, nil
+}
+
+// resolveBands returns the IDs for the given band names in order, creating bands
+// that don't exist yet. Empty and duplicate names are skipped.
+func (s *server) resolveBands(ctx context.Context, names []string) ([]int64, error) {
+	ids := []int64{}
+	seen := make(map[string]bool)
+
+	for _, name := range names {
+		name = strings.TrimSpace(name)
+		key := strings.ToLower(name)
+		if name == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+
+		id, err := s.store.FindBandIDByName(ctx, name)
+		if errors.Is(err, store.ErrNotFound) {
+			id, err = s.store.CreateBand(ctx, &models.BandCreate{Name: name})
+		}
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+
+	return ids, nil
+}
+
+// nilIfEmpty returns nil for an empty string, and a pointer to it otherwise.
+func nilIfEmpty(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
+	f, err := s.parseEventForm(w, r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	event := models.EventCreate{
+		Date:    f.Date,
+		Name:    nilIfEmpty(f.Name),
+		Note:    nilIfEmpty(f.Note),
+		VenueID: &f.VenueID,
+		BandIDs: &f.BandIDs,
+	}
+
+	id, err := s.store.CreateEvent(r.Context(), &event)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	redirect(w, r, fmt.Sprintf("/events/%d", id))
+}
+
+func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	f, err := s.parseEventForm(w, r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	patch := models.EventPatch{
+		ID:      id,
+		Date:    &f.Date,
+		Name:    &f.Name,
+		Note:    &f.Note,
+		VenueID: &f.VenueID,
+		BandIDs: &f.BandIDs,
+	}
+
+	if err := s.store.UpdateEvent(r.Context(), &patch); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	redirect(w, r, fmt.Sprintf("/events/%d", id))
+}
+
+func (s *server) deleteEvent(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	if err := s.store.DeleteEvent(r.Context(), id); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	redirect(w, r, "/events")
+}

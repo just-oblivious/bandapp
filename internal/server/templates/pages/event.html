@@ -1,0 +1,40 @@
+{{define "content"}}
+<header class="page-head">
+  <a class="back" href="/events">‹ Events</a>
+  <a class="btn small" href="/events/{{.ID}}/edit">Edit</a>
+</header>
+<section class="ticket">
+  {{template "dateBadge" .Date}}
+  <div>
+    <h1>{{eventTitle .}}</h1>
+    <p class="muted">{{fmtDate .Date}}</p>
+  </div>
+</section>
+
+{{with .Venue}}
+<h2 class="section">Venue</h2>
+<a class="row card" href="/venues/{{.ID}}">
+  {{template "venueLogo" .}}
+  <span class="row-body"><span class="row-title">{{.Name}}</span><span class="row-sub">{{.City}}</span></span>
+  <span class="chev">›</span>
+</a>
+{{end}}
+
+<h2 class="section">Line-up</h2>
+{{with .Bands}}
+<ol class="list lineup">
+  {{range .}}
+  <li><a class="row" href="/bands/{{.ID}}">
+    {{template "bandLogo" .}}
+    <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+    <span class="chev">›</span>
+  </a></li>
+  {{end}}
+</ol>
+{{else}}<p class="empty">No bands listed.</p>{{end}}
+
+{{with deref .Note}}
+<h2 class="section">Notes</h2>
+<p class="note">{{.}}</p>
+{{end}}
+{{end}}

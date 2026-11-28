@@ -20,7 +20,7 @@ func (s *Store) CreateBand(ctx context.Context, band *models.BandCreate) (int64,
 
 	res, err := s.db.ExecContext(ctx, q, args...)
 	if err != nil {
-		return 0, fmt.Errorf("error creating band: %w", err)
+		return 0, fmt.Errorf("error creating band %q: %w", band.Name, err)
 	}
 
 	return res.LastInsertId()
@@ -59,18 +59,26 @@ func (s *Store) DeleteBand(ctx context.Context, id int64) error {
 	return nil
 }
 
-// ListBands lists all bands.
-func (s *Store) ListBands(ctx context.Context) ([]models.BandView, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT band_id, band_name, band_logo FROM band;")
+// ListBands lists bands alphabetically. A non-empty query filters on band name.
+// Logos are not loaded, only their version.
+func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView, error) {
+	q := `
+	SELECT band_id, band_name, coalesce(logo_version(band_logo), '')
+	FROM band
+	WHERE ? = '' OR band_name LIKE ?
+	ORDER BY band_name COLLATE NOCASE;
+	`
+	rows, err := s.db.QueryContext(ctx, q, query, likePattern(query))
 	if err != nil {
 		return nil, fmt.Errorf("error listing bands: %w", err)
 	}
+	defer rows.Close()
 
 	var bands []models.BandView
 
 	for rows.Next() {
 		var b models.BandView
-		if err := rows.Scan(&b.ID, &b.Name, &b.Logo); err != nil {
+		if err := rows.Scan(&b.ID, &b.Name, &b.LogoVersion); err != nil {
 			return nil, fmt.Errorf("error listing bands: %w", err)
 		}
 		bands = append(bands, b)
@@ -83,26 +91,42 @@ func (s *Store) ListBands(ctx context.Context) ([]models.BandView, error) {
 	return bands, nil
 }
 
-// GetBand gets a band by ID.
+// GetBand gets a band by ID. The logo itself is not loaded, only its version.
 func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) {
-	row := s.db.QueryRowContext(ctx, "SELECT band_id, band_name, band_note FROM band WHERE band_id=?;", id)
+	q := "SELECT band_id, band_name, band_note, coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
+	row := s.db.QueryRowContext(ctx, q, id)
 
 	var b models.BandView
 
-	if err := row.Scan(&b.ID, &b.Name, &b.Note); err != nil {
+	if err := row.Scan(&b.ID, &b.Name, &b.Note, &b.LogoVersion); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return b, fmt.Errorf("band not found: %d", id)
+			return b, fmt.Errorf("band %d: %w", id, ErrNotFound)
 		}
-		return b, err
+		return b, fmt.Errorf("error getting band %d: %w", id, err)
 	}
 
 	return b, nil
 }
 
+// FindBandIDByName returns the ID of the band with the given name (case-insensitive).
+func (s *Store) FindBandIDByName(ctx context.Context, name string) (int64, error) {
+	row := s.db.QueryRowContext(ctx, "SELECT band_id FROM band WHERE band_name = ? COLLATE NOCASE LIMIT 1;", name)
+
+	var id int64
+	if err := row.Scan(&id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, fmt.Errorf("band %q: %w", name, ErrNotFound)
+		}
+		return 0, fmt.Errorf("error finding band %q: %w", name, err)
+	}
+
+	return id, nil
+}
+
 // ListBandsForEvent lists bands for an event (in the order they played).
 func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.BandView, error) {
 	q := `
-	SELECT b.band_id, b.band_name, b.band_note
+	SELECT b.band_id, b.band_name, b.band_note, coalesce(logo_version(b.band_logo), '')
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
 	WHERE be.event_id = ?
@@ -110,16 +134,16 @@ func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.
 	`
 
 	rows, err := s.db.QueryContext(ctx, q, eventID)
-
 	if err != nil {
 		return nil, fmt.Errorf("error listing bands for event %d: %w", eventID, err)
 	}
+	defer rows.Close()
 
 	var bands []models.BandView
 
 	for rows.Next() {
 		var b models.BandView
-		if err := rows.Scan(&b.ID, &b.Name, &b.Note); err != nil {
+		if err := rows.Scan(&b.ID, &b.Name, &b.Note, &b.LogoVersion); err != nil {
 			return nil, fmt.Errorf("error listing bands for event %d: %w", eventID, err)
 		}
 		bands = append(bands, b)
@@ -132,17 +156,17 @@ func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.
 	return bands, nil
 }
 
-// GetLogoForBand returns the logo for a band by ID.
+// GetLogoForBand returns the logo for a band by ID (nil if the band has no logo).
 func (s *Store) GetLogoForBand(ctx context.Context, id int64) ([]byte, error) {
-	row := s.db.QueryRowContext(ctx, "SELECT band_logo FROM band WHERE band_id=?;", id)
+	row := s.db.QueryRowContext(ctx, "SELECT band_logo FROM band WHERE band_id = ?;", id)
 
 	var l []byte
 
 	if err := row.Scan(&l); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("band not found: %d", id)
+			return nil, fmt.Errorf("band %d: %w", id, ErrNotFound)
 		}
-		return nil, err
+		return nil, fmt.Errorf("error getting logo for band %d: %w", id, err)
 	}
 
 	return l, nil
