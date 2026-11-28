@@ -65,7 +65,7 @@ Flags take precedence over environment variables.
 | `-addr` | `BANDAPP_ADDR` | `:8080`  | address to listen on          |
 
 Requests and application events are logged to stdout/stderr. The first log
-line shows the version, e.g. `bandapp 1.0`.
+line shows the version, e.g. `bandapp 1.1`.
 
 ## Building
 
@@ -76,7 +76,7 @@ Docker.
 The release version is set in the `VERSION` file and embedded in the binary
 at build time (`-ldflags "-X main.version=..."`). Builds without these flags,
 such as `go run`, report `dev`. Override the version for a single build with
-`make VERSION=1.0.1 ...`.
+`make VERSION=1.1.1 ...`.
 
 | Command                    | Output                                         |
 |----------------------------|------------------------------------------------|
@@ -103,7 +103,7 @@ container. Apple `container` is used by default; use Docker with
 ### Debian package (systemd)
 
 ```sh
-sudo apt install ./bandapp_1.0_amd64.deb
+sudo apt install ./bandapp_1.1_amd64.deb
 ```
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`
@@ -165,7 +165,18 @@ manager, setting `-db` and `-addr` (or `BANDAPP_DB` and `BANDAPP_ADDR`).
 
 ## Backups
 
-The database is a single SQLite file. Back up a running instance with:
+The database is a single SQLite file. Download a consistent copy of the whole
+database from a running instance at `/backup`:
+
+```sh
+curl -fOJ https://bandapp.example.com/backup   # saves bandapp-<date>-<time>.db
+```
+
+The snapshot is made with `VACUUM INTO` in the system temp directory and
+deleted after the download. Like the rest of the app, the endpoint has no
+authentication of its own and relies on the reverse proxy.
+
+On the server itself you can also use the sqlite3 CLI:
 
 ```sh
 sqlite3 /var/lib/bandapp/app.db ".backup /path/to/backup.db"

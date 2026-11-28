@@ -75,6 +75,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /venues/{id}", s.updateVenue)
 	mux.HandleFunc("POST /venues/{id}/delete", s.deleteVenue)
 
+	mux.HandleFunc("GET /backup", s.backup)
+
 	return mux
 }
 

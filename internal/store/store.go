@@ -120,3 +120,12 @@ func (s *Store) Close() error {
 func likePattern(q string) string {
 	return "%" + q + "%"
 }
+
+// Backup writes a consistent copy of the database to path, which must not
+// exist or be an empty file. It is safe to call while the database is in use.
+func (s *Store) Backup(ctx context.Context, path string) error {
+	if _, err := s.db.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+		return fmt.Errorf("error backing up database to %s: %w", path, err)
+	}
+	return nil
+}
