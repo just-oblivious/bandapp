@@ -322,7 +322,7 @@ a.row:any-link { color: var(--text); }
 .divider.city::before { content: "📍"; letter-spacing: 0; }
 .divider.letter { color: var(--cyan); font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.08em; }
 
-/* Number of gigs a band played at, in the band list (2× and up). */
+/* Number of gigs a band played at, in the band list (2× and up, or "No gigs"). */
 .count {
     flex: none;
     padding: 2px 9px;
@@ -333,6 +333,17 @@ a.row:any-link { color: var(--text); }
     font-variant-numeric: tabular-nums;
     color: #1a0b14;
     background: linear-gradient(100deg, var(--orange), var(--pink));
+}
+
+/* Bands not on any event yet: a quiet outline instead of the bright pill. */
+.count.none {
+    padding: 1px 8px;
+    font-family: var(--font);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: 1px dashed var(--line);
 }
 
 /* Split between past and upcoming events; the list opens scrolled here, with
