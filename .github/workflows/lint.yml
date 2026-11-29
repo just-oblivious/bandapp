@@ -18,7 +18,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
         with:
           # Keep in step with the version used locally (golangci-lint version).
           version: v2.10.1
