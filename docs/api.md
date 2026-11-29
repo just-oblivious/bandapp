@@ -27,6 +27,8 @@ BASE=http://localhost:8080
   created from just the name.
 - Band and venue names are unique ignoring case, and are matched ignoring case.
 - Values are trimmed; empty optional fields are left unset.
+- A `note` is shown with a small markdown subset: `**bold**`, `*italic*`,
+  `_underline_`, `[text](url)` links, and `-` or `1.` lists.
 
 The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.

@@ -9,7 +9,7 @@
   <h1>{{.Name}}</h1>
   <p class="muted">📍 {{.City}}</p>
 </section>
-{{with deref .Note}}<p class="note">{{.}}</p>{{end}}
+{{with deref .Note}}<div class="note">{{markdown .}}</div>{{end}}
 {{end}}
 
 {{if or .Upcoming .Past}}

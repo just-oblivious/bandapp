@@ -6,7 +6,7 @@
 <form class="form" method="post" action="{{if .ID}}/bands/{{.ID}}{{else}}/bands{{end}}" enctype="multipart/form-data" hx-encoding="multipart/form-data">
   <label class="field"><span>Name</span><input type="text" name="name" value="{{.Name}}" required></label>
   {{template "logoField" (logoURL "bands" .ID .LogoVersion)}}
-  <label class="field"><span>Notes</span><textarea name="note" rows="5">{{deref .Note}}</textarea></label>
+  <label class="field"><span>Notes</span><textarea name="note" rows="5">{{deref .Note}}</textarea><small class="hint"><span>**bold**</span><span>*italic*</span><span>_underline_</span><span>[link](https://…)</span><span>- list</span><span>1. list</span></small></label>
   <button type="submit" class="btn primary">Save</button>
 </form>
 {{if .ID}}

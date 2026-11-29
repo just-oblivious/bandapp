@@ -504,8 +504,8 @@ img.hero-logo.on-light {
     color: var(--muted);
 }
 
+/* Notes are rendered from a small markdown subset (see markdown.go). */
 .note {
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
     margin: 12px 0 0;
     padding: 14px 16px;
@@ -513,6 +513,16 @@ img.hero-logo.on-light {
     background: var(--bg-2);
     border-left: 3px solid var(--orange);
 }
+
+.note p, .note ul, .note ol { margin: 0; }
+.note > :not(:first-child) { margin-top: 0.6em; }
+.note ul, .note ol { padding-left: 1.4em; }
+.note li + li { margin-top: 0.2em; }
+.note ul li::marker { color: var(--orange); }
+.note ol li::marker { color: var(--orange); font-weight: 700; }
+.note strong { font-weight: 750; }
+.note u { text-decoration-color: var(--pink); text-underline-offset: 0.15em; }
+.note a { text-decoration: underline; text-decoration-color: rgba(53, 224, 255, 0.5); text-underline-offset: 0.15em; }
 
 /* ---------- forms ---------- */
 
@@ -542,6 +552,17 @@ img.hero-logo.on-light {
 }
 
 .field legend small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* Formatting help under the note fields. */
+.field .hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+
+.field .hint span { white-space: nowrap; }
 
 input[type="text"], input[type="date"], textarea {
     width: 100%;
