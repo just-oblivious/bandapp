@@ -74,16 +74,18 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /static/", cacheFor(24*time.Hour, http.FileServerFS(static)))
-	// Browsers and iOS also look for icons at fixed root paths, regardless of the
-	// <link> tags in the layout.
-	for path, file := range map[string]string{
-		"/favicon.ico":                      "static/favicon-32.png",
-		"/apple-touch-icon.png":             "static/apple-touch-icon.png",
-		"/apple-touch-icon-precomposed.png": "static/apple-touch-icon.png",
+	// Files at fixed root paths: browsers and iOS look for icons there regardless
+	// of the <link> tags in the layout, and the web app manifest is served from
+	// the root so its scope can cover the whole site.
+	for path, f := range map[string]struct{ file, contentType string }{
+		"/favicon.ico":                      {"static/favicon-32.png", "image/png"},
+		"/apple-touch-icon.png":             {"static/apple-touch-icon.png", "image/png"},
+		"/apple-touch-icon-precomposed.png": {"static/apple-touch-icon.png", "image/png"},
+		"/manifest.webmanifest":             {"static/manifest.webmanifest", "application/manifest+json"},
 	} {
 		mux.Handle("GET "+path, cacheFor(24*time.Hour, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "image/png")
-			http.ServeFileFS(w, r, static, file)
+			w.Header().Set("Content-Type", f.contentType)
+			http.ServeFileFS(w, r, static, f.file)
 		})))
 	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
