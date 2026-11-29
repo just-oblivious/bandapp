@@ -1,0 +1,56 @@
+name: release
+
+# Builds the binaries and Debian packages for a version tag (e.g. v1.14) and
+# publishes them as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the release and upload its assets
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check that the tag matches VERSION
+        run: |
+          version=$(cat VERSION)
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match VERSION ${version} (expected v${version})"
+            exit 1
+          fi
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build binaries
+        run: |
+          make build GOARCH=amd64
+          make build GOARCH=arm64
+
+      # dpkg-deb is installed on the Ubuntu runner, so make runs the build
+      # script directly instead of in a container.
+      - name: Build Debian packages
+        env:
+          MAINTAINER: ${{ github.repository_owner }} <${{ github.repository_owner }}@users.noreply.github.com>
+        run: make debs
+
+      - name: Checksums
+        working-directory: bin
+        run: sha256sum bandapp* > SHA256SUMS
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" bin/* \
+            --title "bandapp ${GITHUB_REF_NAME#v}" \
+            --generate-notes \
+            --verify-tag
