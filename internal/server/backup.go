@@ -17,7 +17,7 @@ func (s *server) backup(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() {
 		_ = f.Close()
-		if err := os.Remove(f.Name()); err != nil {
+		if err := os.Remove(f.Name()); err != nil { //nolint:gosec // G703: path is from os.CreateTemp, not user input
 			log.Printf("error removing backup file: %v", err)
 		}
 	}()

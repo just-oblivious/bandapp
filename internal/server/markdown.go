@@ -81,7 +81,7 @@ func renderMarkdown(s string) template.HTML {
 	flushPara()
 	closeList()
 
-	return template.HTML(b.String())
+	return template.HTML(b.String()) //nolint:gosec // G203: renderInline/writeLink escape all text and vet URLs
 }
 
 func writeItem(b *strings.Builder, item string) {

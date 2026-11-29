@@ -22,13 +22,17 @@ MAINTAINER ?= $(shell git config user.name) <$(shell git config user.email)>
 DPKG_DEB   := $(shell command -v dpkg-deb)
 DEB_ENV    := ARCH='$(DEB_ARCH)' VERSION='$(VERSION)' COMMIT='$(COMMIT)' MAINTAINER='$(MAINTAINER)'
 
-.PHONY: all build image deb debs clean
+.PHONY: all build lint image deb debs clean
 
 # Binary plus Debian package for the same architecture.
 all: build deb
 
 build:
 	CGO_ENABLED=0 GOOS=$(GOOS) GOARCH=$(GOARCH) go build -trimpath -ldflags="$(LDFLAGS)" -o $(OUT) ./cmd/serve
+
+# Static analysis; config in .golangci.yml.
+lint:
+	golangci-lint run ./...
 
 image:
 	$(CONTAINER) build --platform $(PLATFORM) --build-arg VERSION=$(VERSION) -t $(IMAGE) .

@@ -78,7 +78,7 @@ func formLogo(r *http.Request) (*[]byte, error) {
 	if err != nil {
 		return nil, badRequest("invalid logo upload: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only upload; nothing to lose on close
 
 	if hdr.Size == 0 {
 		return nil, nil

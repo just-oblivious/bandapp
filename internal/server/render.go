@@ -230,7 +230,7 @@ func errorChain(err error) []string {
 	walk = func(e error) {
 		for e != nil {
 			chain = append(chain, fmt.Sprintf("%T: %s", e, e.Error()))
-			switch u := e.(type) {
+			switch u := e.(type) { //nolint:errorlint // walks the wrap chain by hand, one layer at a time
 			case interface{ Unwrap() []error }:
 				for _, inner := range u.Unwrap() {
 					walk(inner)
@@ -258,7 +258,7 @@ type errorData struct {
 // htmx requests get the error rendered into the toast area instead of the page.
 func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	status := statusFor(err)
-	log.Printf("error: %s %s: %d: %v", r.Method, r.URL.RequestURI(), status, err)
+	log.Printf("error: %s %s: %d: %v", r.Method, r.URL.RequestURI(), status, err) //nolint:gosec // G706: RequestURI is percent-encoded, no raw newlines
 
 	data := errorData{
 		Status:     status,
@@ -288,10 +288,10 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 
 	w.WriteHeader(status)
-	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">
+	_, _ = fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%d %s</title><link rel="stylesheet" href="%s"></head>
 <body><main class="page">`, status, template.HTMLEscapeString(data.StatusText), staticURL("style.css"))
 	_, _ = buf.WriteTo(w)
-	fmt.Fprint(w, `<p><a href="/events">Back to events</a></p></main></body></html>`)
+	_, _ = fmt.Fprint(w, `<p><a href="/events">Back to events</a></p></main></body></html>`)
 }

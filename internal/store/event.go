@@ -172,6 +172,7 @@ func (s *Store) ListEventsForVenue(ctx context.Context, venueID int64) ([]models
 func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]models.EventView, error) {
 	from := "FROM event AS e LEFT JOIN venue AS v ON v.venue_id = e.venue_id WHERE " + where
 
+	//nolint:gosec // G202: where is a constant fragment from this package; values go in as args.
 	q := `
 	SELECT e.event_id, e.event_date, e.event_name, e.event_note,
 		v.venue_id, v.venue_name, v.venue_city, coalesce(logo_version(v.venue_logo), '')
@@ -213,6 +214,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 		return events, nil
 	}
 
+	//nolint:gosec // G202: same constant from clause as above.
 	bq := `
 	SELECT be.event_id, b.band_id, b.band_name, coalesce(logo_version(b.band_logo), '')
 	FROM band_event AS be

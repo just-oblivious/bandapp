@@ -38,7 +38,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer st.Close()
+	defer func() {
+		if err := st.Close(); err != nil {
+			log.Printf("error closing database: %v", err)
+		}
+	}()
 
 	if err := server.Serve(st, *addr); err != nil {
 		log.Fatal(err)

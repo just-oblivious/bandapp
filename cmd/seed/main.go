@@ -13,6 +13,7 @@ import (
 	"bandapp/internal/store"
 	"bytes"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"hash/fnv"
@@ -173,12 +174,12 @@ func envOr(key, def string) string {
 	return def
 }
 
-func run(ctx context.Context, dbPath string) error {
+func run(ctx context.Context, dbPath string) (err error) {
 	s, err := store.NewStore(dbPath)
 	if err != nil {
 		return err
 	}
-	defer s.Close()
+	defer func() { err = errors.Join(err, s.Close()) }()
 
 	existing, err := s.ListBands(ctx, "")
 	if err != nil {
@@ -288,8 +289,8 @@ func bandLogo(name string, kind logoKind) []byte {
 }
 
 // fontSize shrinks long names so they fit the width of a wordmark.
-func fontSize(text string, width, max, charWidth float64) float64 {
-	return math.Min(max, width/(float64(len([]rune(text)))*charWidth))
+func fontSize(text string, width, maxSize, charWidth float64) float64 {
+	return math.Min(maxSize, width/(float64(len([]rune(text)))*charWidth))
 }
 
 func chromeSVG(name string) string {
@@ -487,7 +488,7 @@ func inTriangle(x, y, x0, y0, x1, y1, x2, y2 float64) bool {
 	d0, d1, d2 := side(x0, y0, x1, y1), side(x1, y1, x2, y2), side(x2, y2, x0, y0)
 	neg := d0 < 0 || d1 < 0 || d2 < 0
 	pos := d0 > 0 || d1 > 0 || d2 > 0
-	return !(neg && pos)
+	return !neg || !pos
 }
 
 // hsl converts hue (degrees), saturation and lightness (0-1) to a colour.
