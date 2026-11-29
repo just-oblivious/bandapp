@@ -7,7 +7,7 @@ Docker.
 The release version is set in the `VERSION` file and embedded in the binary
 at build time (`-ldflags "-X main.version=..."`). Builds without these flags,
 such as `go run`, report `dev`. Override the version for a single build with
-`make VERSION=1.12.1 ...`.
+`make VERSION=1.13.1 ...`.
 
 | Command                    | Output                                         |
 |----------------------------|------------------------------------------------|
