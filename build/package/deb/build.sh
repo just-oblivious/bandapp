@@ -49,6 +49,18 @@ install -m 0644 "$here/bandapp.service" "$stage/usr/lib/systemd/system/$pkg.serv
 install -m 0644 "$here/README" "$stage/usr/share/doc/$pkg/README"
 install -m 0644 "$here/lintian-overrides" "$stage/usr/share/lintian/overrides/$pkg"
 
+# Machine-readable copyright file, from the LICENSE at the repository root.
+{
+	echo "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/"
+	echo "Upstream-Name: $pkg"
+	echo
+	echo "Files: *"
+	echo "Copyright: $(sed -n 's/^Copyright (c) //p' LICENSE)"
+	echo "License: Expat"
+	sed -n '/^Permission is hereby granted/,$p' LICENSE | sed 's/^$/./; s/^/ /'
+} >"$stage/usr/share/doc/$pkg/copyright"
+chmod 0644 "$stage/usr/share/doc/$pkg/copyright"
+
 # Minimal changelog for this build.
 cat <<CHANGELOG | gzip -9n >"$stage/usr/share/doc/$pkg/changelog.gz"
 $pkg ($VERSION) unstable; urgency=medium
