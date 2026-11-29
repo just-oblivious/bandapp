@@ -17,6 +17,8 @@ type letterGroup struct {
 type bandListData struct {
 	Q       string
 	Letters []letterGroup
+	Shown   int // bands in the list, which a search narrows down
+	Total   int // all bands
 }
 
 // groupByLetter groups bands, sorted by name, under the upper-case first letter
@@ -49,7 +51,17 @@ func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: bandListData{Q: q, Letters: groupByLetter(bands)}})
+
+	total := len(bands)
+	if q != "" {
+		if total, err = s.store.CountBands(r.Context()); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+	}
+
+	data := bandListData{Q: q, Letters: groupByLetter(bands), Shown: len(bands), Total: total}
+	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: data})
 }
 
 type bandData struct {

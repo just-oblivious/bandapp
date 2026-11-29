@@ -364,6 +364,14 @@ a.row:any-link { color: var(--text); }
     scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 64px + 56px);
 }
 
+/* Number of records above a list, e.g. "42 bands" or "3 of 42 bands". */
+.list-count {
+    margin: 10px 4px 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
 .empty {
     text-align: center;
     color: var(--muted);

@@ -5,6 +5,7 @@
 </header>
 {{template "search" dict "URL" "/bands" "Q" .Q "Placeholder" "Search bands…"}}
 <div id="list">
+  {{if .Shown}}<p class="list-count">{{if .Q}}{{.Shown}} of {{.Total}}{{else}}{{.Total}}{{end}} band{{if ne .Total 1}}s{{end}}</p>{{end}}
   {{range .Letters}}
   <h2 class="divider letter">{{.Letter}}</h2>
   <ul class="list">

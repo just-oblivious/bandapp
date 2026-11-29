@@ -112,6 +112,15 @@ func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) 
 }
 
 // FindBandIDByName returns the ID of the band with the given name (case-insensitive).
+// CountBands returns the total number of bands.
+func (s *Store) CountBands(ctx context.Context) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM band;").Scan(&n); err != nil {
+		return 0, fmt.Errorf("error counting bands: %w", err)
+	}
+	return n, nil
+}
+
 func (s *Store) FindBandIDByName(ctx context.Context, name string) (int64, error) {
 	row := s.db.QueryRowContext(ctx, "SELECT band_id FROM band WHERE band_name = ? COLLATE NOCASE LIMIT 1;", name)
 

@@ -9,8 +9,9 @@ they took place at.
   grouped by month, and opens scrolled to where past gigs end and upcoming
   ones begin.
 - **Bands** have a name, logo and note, and list the events they played at.
-  The band list is grouped by first letter and shows how many gigs a band
-  played (from 2×), or "No gigs" for bands not on any event yet.
+  The band list shows the number of bands, is grouped by first letter, and
+  shows how many gigs a band played (from 2×), or "No gigs" for bands not on
+  any event yet.
 - **Venues** have a name, city, logo and note, are grouped by city, and list
   the events held there.
 
