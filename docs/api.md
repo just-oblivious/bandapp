@@ -1,0 +1,140 @@
+# API
+
+bandapp has no separate JSON API. The web UI submits ordinary HTML forms, and
+the same endpoints accept form posts from curl or any other HTTP client. Like
+the rest of the app they have no authentication of their own; if your reverse
+proxy asks for credentials, add them to the curl commands (e.g. `-u user:pass`).
+
+The examples use a base URL in a shell variable:
+
+```sh
+BASE=http://localhost:8080
+```
+
+## Endpoints
+
+| Method and path        | Fields                                             |
+|------------------------|----------------------------------------------------|
+| `POST /venues`         | `name`, `city` (both required), `note`, `logo`     |
+| `POST /bands`          | `name` (required), `note`, `logo`                  |
+| `POST /events`         | `date` (required, `YYYY-MM-DD`), `name`, `note`, `venue`, `band` (repeatable) |
+
+- Send fields urlencoded (`--data-urlencode`), or as multipart
+  (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; PNG,
+  JPEG, GIF, WebP or SVG).
+- An event's `venue` is a venue **name** and must already exist. Its `band`
+  fields are band names in running order; bands that don't exist yet are
+  created from just the name.
+- Band and venue names are unique ignoring case, and are matched ignoring case.
+- Values are trimmed; empty optional fields are left unset.
+
+The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
+`/events/{id}`, and `POST /…/{id}/delete` deletes it.
+
+### Responses
+
+| Status | Meaning                                                          |
+|--------|------------------------------------------------------------------|
+| `303`  | Created. `Location` is the new record, e.g. `/bands/42`          |
+| `400`  | Invalid input: missing field, bad date, unknown venue, bad logo  |
+| `409`  | A band or venue with that name already exists                    |
+| `500`  | Server error                                                     |
+
+Error responses are HTML pages; the message is in the `<strong>` and `<p>`
+of the `error-box`, and the server log has the details.
+
+## Single records
+
+```sh
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$BASE/venues" \
+  --data-urlencode name=Dynamo --data-urlencode city=Eindhoven
+
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$BASE/bands" \
+  --form-string name="Lacuna Coil" -F logo=@lacuna-coil.png
+
+curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$BASE/events" \
+  --data-urlencode date=2027-02-21 \
+  --data-urlencode name="The Halo Effect + Lacuna Coil" \
+  --data-urlencode venue=013 \
+  --data-urlencode band="Omnium Gatherum" \
+  --data-urlencode band="Lacuna Coil" \
+  --data-urlencode band="The Halo Effect"
+```
+
+Use `--form-string` rather than `-F` for text fields: `-F` treats values
+starting with `@` or `<` as file names.
+
+## Bulk import
+
+There is no bulk endpoint; loop over a file and post one record at a time.
+Create venues first, because events refer to them by name. Bands are created
+by events as needed, so a band list is only worth importing for notes or
+logos.
+
+The scripts read text files with one record per line and fields separated by
+`|` (no header line). A field may be empty (`||`), and trailing empty fields
+can be left out. Each script prints one status line per record.
+
+Re-running them is safe: existing bands and venues give `409` and are skipped. Events have no unique key, so importing the same event
+file twice creates duplicates.
+
+### Venues
+
+`venues.txt`: name, city, note (optional)
+
+```
+Dynamo|Eindhoven
+013|Tilburg|Main hall and two smaller rooms
+TivoliVredenburg|Utrecht
+```
+
+```sh
+while IFS='|' read -r name city note; do
+  code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/venues" \
+    --data-urlencode "name=$name" --data-urlencode "city=$city" \
+    --data-urlencode "note=$note")
+  echo "$code $name"
+done < venues.txt
+```
+
+### Bands
+
+`bands.txt`: name, logo file (optional), note (optional)
+
+```
+Lacuna Coil|logos/lacuna-coil.png
+Comastatic||Local support act
+```
+
+```sh
+while IFS='|' read -r name logo note; do
+  args=(--form-string "name=$name" --form-string "note=$note")
+  [ -n "$logo" ] && args+=(-F "logo=@$logo")
+  code=$(curl -sS -o /dev/null -w '%{http_code}' "$BASE/bands" "${args[@]}")
+  echo "$code $name"
+done < bands.txt
+```
+
+### Events
+
+`events.txt`: date, name (optional), venue, bands separated by `;` in running
+order, note (optional). 
+```
+2027-02-13||Dynamo|Comastatic
+2027-02-21|The Halo Effect + Lacuna Coil|013|Omnium Gatherum;Lacuna Coil;The Halo Effect
+2027-05-23|Night at TivoliVredenburg|TivoliVredenburg|Dead By April;Memphis May Fire|Bring earplugs
+```
+
+```sh
+while IFS='|' read -r date name venue bands note; do
+  args=(--data-urlencode "date=$date" --data-urlencode "name=$name"
+        --data-urlencode "venue=$venue" --data-urlencode "note=$note")
+  IFS=';' read -r -a lineup <<< "$bands"
+  for band in "${lineup[@]}"; do args+=(--data-urlencode "band=$band"); done
+  out=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE/events" "${args[@]}")
+  echo "$out $date $name"
+done < events.txt
+```
+
+A `400` for an event usually means its venue doesn't exist yet or the date is
+not `YYYY-MM-DD`; fix the line and import just that line again.

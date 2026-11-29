@@ -1,0 +1,42 @@
+# Development
+
+## Tech stack
+
+- Go standard library (`net/http`, `html/template`, `log`)
+- SQLite through the pure-Go [modernc.org/sqlite](https://modernc.org/sqlite)
+  driver, so no cgo is needed
+- [htmx](https://htmx.org) and plain CSS; no npm or front-end build step
+
+All templates and static files (including htmx) are embedded in the binary
+with `//go:embed`, so the binary is the whole application. Band and venue
+logos are stored in the database and served with caching headers.
+
+## Project layout
+
+```
+cmd/serve/              web server entry point
+cmd/seed/               fills an empty database with sample data (development only)
+internal/models/        data types
+internal/store/         SQLite schema and queries
+internal/server/        HTTP handlers, templates and static files
+build/package/deb/      Debian package build script, systemd unit, maintainer scripts
+Dockerfile              container image
+VERSION                 release version
+docs/                   development, build and API documentation
+```
+
+## Running locally
+
+```sh
+go run ./cmd/serve                 # http://localhost:8080, database ./app.db
+go run ./cmd/seed                  # optional: fill a new ./app.db with sample data
+```
+
+The database is created on first start. The seed program adds fictional metal
+bands, venues and festivals, with generated logos for some of them and events
+both in the past and upcoming. It accepts `-db` (or `BANDAPP_DB`) like the
+server, and refuses to run on a database that already has data.
+
+See the [README](../README.md#configuration) for the `-db` and `-addr`
+settings, [building.md](building.md) for builds and releases, and
+[api.md](api.md) for scripting the server with curl.
