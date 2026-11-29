@@ -5,12 +5,14 @@
 </header>
 {{template "search" dict "URL" "/bands" "Q" .Q "Placeholder" "Search bands…"}}
 <div id="list">
-  {{with .Bands}}
+  {{range .Letters}}
+  <h2 class="divider letter">{{.Letter}}</h2>
   <ul class="list">
-    {{range .}}
+    {{range .Bands}}
     <li><a class="row" href="/bands/{{.ID}}">
       {{template "bandLogo" .}}
       <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+      {{if gt .EventCount 1}}<span class="count" title="Played at {{.EventCount}} gigs">{{.EventCount}}×</span>{{end}}
       <span class="chev">›</span>
     </a></li>
     {{end}}

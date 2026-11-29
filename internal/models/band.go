@@ -22,4 +22,6 @@ type BandView struct {
 	Note *string
 	// LogoVersion is a fingerprint of the logo, empty when the band has no logo.
 	LogoVersion string
+	// EventCount is the number of events the band played at. Only set by ListBands.
+	EventCount int
 }

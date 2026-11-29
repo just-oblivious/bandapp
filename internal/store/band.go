@@ -65,7 +65,8 @@ func (s *Store) DeleteBand(ctx context.Context, id int64) error {
 // Logos are not loaded, only their version.
 func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView, error) {
 	q := `
-	SELECT band_id, band_name, coalesce(logo_version(band_logo), '')
+	SELECT band_id, band_name, coalesce(logo_version(band_logo), ''),
+		(SELECT count(*) FROM band_event AS be WHERE be.band_id = band.band_id)
 	FROM band
 	WHERE ? = '' OR band_name LIKE ? ESCAPE '\'
 	ORDER BY band_name COLLATE NOCASE;
@@ -80,7 +81,7 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 
 	for rows.Next() {
 		var b models.BandView
-		if err := rows.Scan(&b.ID, &b.Name, &b.LogoVersion); err != nil {
+		if err := rows.Scan(&b.ID, &b.Name, &b.LogoVersion, &b.EventCount); err != nil {
 			return nil, fmt.Errorf("error listing bands: %w", err)
 		}
 		bands = append(bands, b)

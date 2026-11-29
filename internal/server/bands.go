@@ -5,11 +5,41 @@ import (
 	"bandapp/internal/store"
 	"fmt"
 	"net/http"
+	"unicode"
+	"unicode/utf8"
 )
 
+type letterGroup struct {
+	Letter string
+	Bands  []models.BandView
+}
+
 type bandListData struct {
-	Q     string
-	Bands []models.BandView
+	Q       string
+	Letters []letterGroup
+}
+
+// groupByLetter groups bands, sorted by name, under the upper-case first letter
+// of their name. Names that don't start with a letter go under "#".
+func groupByLetter(bands []models.BandView) []letterGroup {
+	var groups []letterGroup
+	index := make(map[string]int) // letter -> position in groups
+	for _, b := range bands {
+		letter := "#"
+		if r, _ := utf8.DecodeRuneInString(b.Name); unicode.IsLetter(r) {
+			letter = string(unicode.ToUpper(r))
+		}
+		// Bands are sorted, so a letter's bands are adjacent, except names starting
+		// with symbols, which sort both before and after the letters.
+		i, ok := index[letter]
+		if !ok {
+			i = len(groups)
+			index[letter] = i
+			groups = append(groups, letterGroup{Letter: letter})
+		}
+		groups[i].Bands = append(groups[i].Bands, b)
+	}
+	return groups
 }
 
 func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
@@ -19,7 +49,7 @@ func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: bandListData{Q: q, Bands: bands}})
+	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: bandListData{Q: q, Letters: groupByLetter(bands)}})
 }
 
 type bandData struct {
