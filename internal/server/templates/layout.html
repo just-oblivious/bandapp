@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>{{.Title}} · bandapp</title>
-<link rel="stylesheet" href="/static/style.css">
-<script src="/static/htmx.min.js"></script>
-<script src="/static/app.js" defer></script>
+<link rel="stylesheet" href="{{static "style.css"}}">
+<script src="{{static "htmx.min.js"}}"></script>
+<script src="{{static "app.js"}}" defer></script>
 </head>
 <body hx-boost:inherited="true">
 <main class="page{{if .Form}} no-tabs{{end}}">

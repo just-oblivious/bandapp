@@ -30,6 +30,7 @@ type templates struct {
 }
 
 var funcs = template.FuncMap{
+	"static": staticURL,
 	"deref": func(s *string) string {
 		if s == nil {
 			return ""
@@ -287,8 +288,8 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	w.WriteHeader(status)
 	fmt.Fprintf(w, `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%d %s</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><main class="page">`, status, template.HTMLEscapeString(data.StatusText))
+<title>%d %s</title><link rel="stylesheet" href="%s"></head>
+<body><main class="page">`, status, template.HTMLEscapeString(data.StatusText), staticURL("style.css"))
 	_, _ = buf.WriteTo(w)
 	fmt.Fprint(w, `<p><a href="/events">Back to events</a></p></main></body></html>`)
 }

@@ -5,13 +5,43 @@ import (
 	"bandapp/internal/store"
 	"embed"
 	"fmt"
+	"hash/fnv"
+	"io/fs"
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 )
 
 //go:embed static
 var static embed.FS
+
+// staticVersion fingerprints the embedded static files. It is added to their URLs,
+// so browsers fetch new files after an upgrade instead of using cached old ones.
+var staticVersion = func() string {
+	h := fnv.New64a()
+	err := fs.WalkDir(static, "static", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(static, path)
+		if err != nil {
+			return err
+		}
+		h.Write([]byte(path))
+		h.Write(b)
+		return nil
+	})
+	if err != nil {
+		panic(fmt.Sprintf("error reading static files: %v", err))
+	}
+	return strconv.FormatUint(h.Sum64(), 36)
+}()
+
+// staticURL returns the versioned URL of a static file.
+func staticURL(name string) string {
+	return "/static/" + name + "?v=" + staticVersion
+}
 
 type server struct {
 	store *store.Store
