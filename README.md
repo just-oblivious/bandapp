@@ -69,7 +69,7 @@ Flags take precedence over environment variables.
 | `-addr` | `BANDAPP_ADDR` | `:8080`  | address to listen on          |
 
 Requests and application events are logged to stdout/stderr. The first log
-line shows the version, e.g. `bandapp 1.3`.
+line shows the version, e.g. `bandapp 1.4`.
 
 ## Building
 
@@ -80,7 +80,7 @@ Docker.
 The release version is set in the `VERSION` file and embedded in the binary
 at build time (`-ldflags "-X main.version=..."`). Builds without these flags,
 such as `go run`, report `dev`. Override the version for a single build with
-`make VERSION=1.3.1 ...`.
+`make VERSION=1.4.1 ...`.
 
 | Command                    | Output                                         |
 |----------------------------|------------------------------------------------|
@@ -107,7 +107,7 @@ container. Apple `container` is used by default; use Docker with
 ### Debian package (systemd)
 
 ```sh
-sudo apt install ./bandapp_1.3_amd64.deb
+sudo apt install ./bandapp_1.4_amd64.deb
 ```
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`
