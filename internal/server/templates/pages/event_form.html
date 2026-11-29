@@ -22,7 +22,8 @@
   </fieldset>
   <datalist id="band-names">{{range .BandNames}}<option value="{{.}}">{{end}}</datalist>
 
-  <label class="field"><span>Notes</span><textarea name="note" rows="5" placeholder="Setlist highlights, who you went with, …">{{deref .Event.Note}}</textarea><small class="hint"><span>**bold**</span><span>*italic*</span><span>_underline_</span><span>[link](https://…)</span><span>- list</span><span>1. list</span></small></label>
+  <label class="field"><span>Notes</span><textarea name="note" rows="5" placeholder="Setlist highlights, who you went with, …">{{deref .Event.Note}}</textarea></label>
+  {{template "formatHelp"}}
 
   <button type="submit" class="btn primary">Save</button>
 </form>
