@@ -23,8 +23,9 @@ func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 }
 
 type bandData struct {
-	Band   models.BandView
-	Events []models.EventView
+	Band     models.BandView
+	Upcoming []models.EventView
+	Past     []models.EventView
 }
 
 func (s *server) showBand(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +47,8 @@ func (s *server) showBand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, r, http.StatusOK, "band", page{Tab: "bands", Title: band.Name, Data: bandData{Band: band, Events: events}})
+	upcoming, past := splitByDate(events)
+	s.render(w, r, http.StatusOK, "band", page{Tab: "bands", Title: band.Name, Data: bandData{Band: band, Upcoming: upcoming, Past: past}})
 }
 
 func (s *server) newBand(w http.ResponseWriter, r *http.Request) {

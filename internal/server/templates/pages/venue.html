@@ -12,15 +12,19 @@
 {{with deref .Note}}<p class="note">{{.}}</p>{{end}}
 {{end}}
 
-<h2 class="section">{{len .Events}} gig{{if ne (len .Events) 1}}s{{end}} here</h2>
-{{with .Events}}
-<ul class="list">
-  {{range .}}
-  <li><a class="row event-row" href="/events/{{.ID}}">
-    {{template "dateBadge" .Date}}
-    <span class="row-body"><span class="row-title">{{eventTitle .}}</span>{{with .Bands}}<span class="row-bands">{{bandNames .}}</span>{{end}}</span>
-  </a></li>
-  {{end}}
-</ul>
+{{if or .Upcoming .Past}}
+{{with .Upcoming}}
+<h2 class="divider upcoming">Upcoming</h2>
+<ul class="list">{{range .}}{{template "venueEventRow" .}}{{end}}</ul>
+{{end}}
+<h2 class="divider past">Been here {{len .Past}}×</h2>
+{{with .Past}}<ul class="list">{{range .}}{{template "venueEventRow" .}}{{end}}</ul>{{else}}<p class="empty">Not been here yet.</p>{{end}}
 {{else}}<p class="empty">No gigs here yet.</p>{{end}}
+{{end}}
+
+{{define "venueEventRow"}}
+<li><a class="row event-row" href="/events/{{.ID}}">
+  {{template "dateBadge" .Date}}
+  <span class="row-body"><span class="row-title">{{eventTitle .}}</span>{{with .Bands}}<span class="row-bands">{{bandNames .}}</span>{{end}}</span>
+</a></li>
 {{end}}

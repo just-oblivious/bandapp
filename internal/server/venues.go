@@ -41,8 +41,9 @@ func (s *server) listVenues(w http.ResponseWriter, r *http.Request) {
 }
 
 type venueData struct {
-	Venue  models.VenueView
-	Events []models.EventView
+	Venue    models.VenueView
+	Upcoming []models.EventView
+	Past     []models.EventView
 }
 
 func (s *server) showVenue(w http.ResponseWriter, r *http.Request) {
@@ -64,7 +65,8 @@ func (s *server) showVenue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, r, http.StatusOK, "venue", page{Tab: "venues", Title: venue.Name, Data: venueData{Venue: venue, Events: events}})
+	upcoming, past := splitByDate(events)
+	s.render(w, r, http.StatusOK, "venue", page{Tab: "venues", Title: venue.Name, Data: venueData{Venue: venue, Upcoming: upcoming, Past: past}})
 }
 
 func (s *server) newVenue(w http.ResponseWriter, r *http.Request) {

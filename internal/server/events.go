@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 )
@@ -25,7 +26,14 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Events are sorted newest first, so upcoming events come before past ones.
+	upcoming, past := splitByDate(events)
+	data := eventListData{Q: q, Upcoming: upcoming, Past: past}
+	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
+}
+
+// splitByDate splits events, sorted newest first, into upcoming events (today
+// or later, soonest first) and past events (most recent first).
+func splitByDate(events []models.EventView) (upcoming, past []models.EventView) {
 	today := time.Now().Format(dateLayout)
 	split := len(events)
 	for i, e := range events {
@@ -34,9 +42,9 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-
-	data := eventListData{Q: q, Upcoming: events[:split], Past: events[split:]}
-	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
+	upcoming = slices.Clone(events[:split])
+	slices.Reverse(upcoming)
+	return upcoming, events[split:]
 }
 
 func (s *server) showEvent(w http.ResponseWriter, r *http.Request) {
