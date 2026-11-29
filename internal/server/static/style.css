@@ -199,6 +199,8 @@ a.fab:any-link { color: #1a0b14; }
     margin: 0;
     padding: 0;
     display: grid;
+    /* minmax(0, …): don't let long nowrap titles widen the column past the screen */
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
