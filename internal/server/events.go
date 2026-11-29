@@ -12,10 +12,30 @@ import (
 	"time"
 )
 
+type monthGroup struct {
+	Month  string // e.g. "March 2026"
+	Events []models.EventView
+}
+
 type eventListData struct {
 	Q        string
-	Upcoming []models.EventView
-	Past     []models.EventView
+	Upcoming []monthGroup
+	Past     []monthGroup
+}
+
+// groupByMonth groups events, in chronological order, by the month of their date.
+func groupByMonth(events []models.EventView) []monthGroup {
+	var groups []monthGroup
+	key := "" // "2006-01" of the last group
+	for _, e := range events {
+		if k := e.Date[:min(len(e.Date), 7)]; len(groups) == 0 || k != key {
+			key = k
+			groups = append(groups, monthGroup{Month: formatDate(e.Date, "January 2006")})
+		}
+		g := &groups[len(groups)-1]
+		g.Events = append(g.Events, e)
+	}
+	return groups
 }
 
 func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
@@ -27,7 +47,7 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	upcoming, past := splitByDate(events)
-	data := eventListData{Q: q, Upcoming: upcoming, Past: past}
+	data := eventListData{Q: q, Upcoming: groupByMonth(upcoming), Past: groupByMonth(past)}
 	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
 }
 

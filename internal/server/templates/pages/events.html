@@ -8,13 +8,18 @@
   {{if and (not .Upcoming) (not .Past)}}<p class="empty">{{if .Q}}Nothing matches “{{.Q}}”.{{else}}No gigs yet. Time to go out! 🤘{{end}}</p>{{end}}
   {{with .Past}}
   <h2 class="divider past">Been there</h2>
-  <ul class="list">{{range .}}{{template "eventRow" .}}{{end}}</ul>
+  {{template "months" .}}
   {{end}}
   {{/* app.js scrolls here when the list opens */}}
   {{if .Past}}<div id="now" class="now-marker"></div>{{end}}
   {{with .Upcoming}}
   <h2 class="divider upcoming">Upcoming</h2>
-  <ul class="list">{{range .}}{{template "eventRow" .}}{{end}}</ul>
+  {{template "months" .}}
   {{end}}
 </div>
 {{end}}
+
+{{define "months"}}{{range .}}
+  <h3 class="month">{{.Month}}</h3>
+  <ul class="list">{{range .Events}}{{template "eventRow" .}}{{end}}</ul>
+{{end}}{{end}}
