@@ -25,6 +25,16 @@
     }
   });
 
+  // The event list is chronological and opens scrolled to the split between past
+  // and upcoming gigs (#now). Only on page loads: search results replace just
+  // #list, and must not scroll the search box away while typing.
+  const scrollToNow = () => document.getElementById("now")?.scrollIntoView({ block: "start" });
+  scrollToNow();
+  document.addEventListener("htmx:after:settle", (e) => {
+    // htmx scrolls a new page to the top right after this event; scroll once it has.
+    if (e.target === document.body) requestAnimationFrame(scrollToNow);
+  });
+
   // Logo contrast. Logos are shown on a dark background, which hides logos with
   // dark artwork on a transparent background. Once a logo has loaded, look at its
   // visible pixels and give it a light background (class "on-light") when most of

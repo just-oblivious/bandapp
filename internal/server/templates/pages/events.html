@@ -6,12 +6,14 @@
 {{template "search" dict "URL" "/events" "Q" .Q "Placeholder" "Search events, bands, venues…"}}
 <div id="list">
   {{if and (not .Upcoming) (not .Past)}}<p class="empty">{{if .Q}}Nothing matches “{{.Q}}”.{{else}}No gigs yet. Time to go out! 🤘{{end}}</p>{{end}}
-  {{with .Upcoming}}
-  <h2 class="divider upcoming">Upcoming</h2>
-  <ul class="list">{{range .}}{{template "eventRow" .}}{{end}}</ul>
-  {{end}}
   {{with .Past}}
   <h2 class="divider past">Been there</h2>
+  <ul class="list">{{range .}}{{template "eventRow" .}}{{end}}</ul>
+  {{end}}
+  {{/* app.js scrolls here when the list opens */}}
+  {{if .Past}}<div id="now" class="now-marker"></div>{{end}}
+  {{with .Upcoming}}
+  <h2 class="divider upcoming">Upcoming</h2>
   <ul class="list">{{range .}}{{template "eventRow" .}}{{end}}</ul>
   {{end}}
 </div>

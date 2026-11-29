@@ -5,8 +5,8 @@ the concerts and festivals you visited, the bands that played, and the venues
 they took place at.
 
 - **Events** are single-day: a date, an optional name and note, a venue, and
-  the bands that played in running order. The event list shows upcoming events
-  soonest first, then past events, newest first.
+  the bands that played in running order. The event list is chronological and
+  opens scrolled to where past gigs end and upcoming ones begin.
 - **Bands** have a name, logo and note, and list the events they played at.
 - **Venues** have a name, city, logo and note, are grouped by city, and list
   the events held there.

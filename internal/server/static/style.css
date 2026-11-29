@@ -282,6 +282,12 @@ a.row:any-link { color: var(--text); }
 }
 .divider.city::before { content: "📍"; letter-spacing: 0; }
 
+/* Split between past and upcoming events; the list opens scrolled here, with
+   a peek at the most recent past gig above it. */
+.now-marker {
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 56px);
+}
+
 .empty {
     text-align: center;
     color: var(--muted);

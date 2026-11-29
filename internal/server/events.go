@@ -26,7 +26,10 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The list is chronological: past events oldest first, then upcoming events.
 	upcoming, past := splitByDate(events)
+	past = slices.Clone(past)
+	slices.Reverse(past)
 	data := eventListData{Q: q, Upcoming: upcoming, Past: past}
 	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
 }
