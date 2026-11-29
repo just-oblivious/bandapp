@@ -19,8 +19,9 @@ server logs a warning at startup until those duplicates are renamed.
 
 Every list has a search box, and every record can be created, edited and
 deleted. Notes support a small markdown subset: `**bold**`, `*italic*`,
-`_underline_`, `[links](https://…)`, and `-` or `1.` lists. When you add an event, band and venue names autocomplete, and a band
-that doesn't exist yet is created from just its name.
+`_underline_`, `[links](https://…)`, and `-` or `1.` lists. When you add an
+event, band and venue names autocomplete, and a band that doesn't exist yet is
+created from just its name.
 
 The UI is a dark-themed, mobile-first (iPhone) htmx front end with a bottom
 tab bar. It is a single user app without authentication; put it behind a
@@ -127,3 +128,7 @@ On the server itself you can also use the sqlite3 CLI:
 ```sh
 sqlite3 /var/lib/bandapp/app.db ".backup /path/to/backup.db"
 ```
+
+## License
+
+[MIT](LICENSE)

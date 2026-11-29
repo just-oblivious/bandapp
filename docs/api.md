@@ -20,8 +20,8 @@ BASE=http://localhost:8080
 | `POST /events`         | `date` (required, `YYYY-MM-DD`), `name`, `note`, `venue`, `band` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
-  (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; PNG,
-  JPEG, GIF, WebP or SVG).
+  (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; any
+  image format, such as PNG, JPEG, GIF, WebP or SVG).
 - An event's `venue` is a venue **name** and must already exist. Its `band`
   fields are band names in running order; bands that don't exist yet are
   created from just the name.
@@ -33,12 +33,18 @@ BASE=http://localhost:8080
 The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.
 
+An update replaces the whole record, like the edit form does: send every field
+you want to keep, because a `note`, `name`, `venue` or `band` left out is
+cleared. The logo is the exception: it stays unless you upload a new `logo`,
+or send `remove_logo=1` to remove it.
+
 ### Responses
 
 | Status | Meaning                                                          |
 |--------|------------------------------------------------------------------|
-| `303`  | Created. `Location` is the new record, e.g. `/bands/42`          |
+| `303`  | Saved. `Location` is the record, e.g. `/bands/42`                |
 | `400`  | Invalid input: missing field, bad date, unknown venue, bad logo  |
+| `404`  | No record with that ID (updates and deletes)                     |
 | `409`  | A band or venue with that name already exists                    |
 | `500`  | Server error                                                     |
 
@@ -77,8 +83,9 @@ The scripts read text files with one record per line and fields separated by
 `|` (no header line). A field may be empty (`||`), and trailing empty fields
 can be left out. Each script prints one status line per record.
 
-Re-running them is safe: existing bands and venues give `409` and are skipped. Events have no unique key, so importing the same event
-file twice creates duplicates.
+Re-running them is safe: existing bands and venues give `409` and are
+skipped. Events have no unique key, so importing the same event file twice
+creates duplicates.
 
 ### Venues
 
@@ -120,7 +127,8 @@ done < bands.txt
 ### Events
 
 `events.txt`: date, name (optional), venue, bands separated by `;` in running
-order, note (optional). 
+order, note (optional).
+
 ```
 2027-02-13||Dynamo|Comastatic
 2027-02-21|The Halo Effect + Lacuna Coil|013|Omnium Gatherum;Lacuna Coil;The Halo Effect

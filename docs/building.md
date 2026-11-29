@@ -19,6 +19,7 @@ such as `go run`, report `dev`. Override the version for a single build with
 | `make debs`                | Debian packages for amd64 and arm64            |
 | `make all`                 | binary and Debian package for `GOARCH`         |
 | `make image`               | container image `bandapp:latest`               |
+| `make lint`                | runs golangci-lint (see [development.md](development.md#linting-and-tests)) |
 | `make clean`               | removes `bin/`                                 |
 
 The binary is static (`CGO_ENABLED=0`), so cross-compiling needs no extra
@@ -34,5 +35,16 @@ container. Apple `container` is used by default; use Docker with
 1. Set the new version in `VERSION`, and update the version shown in the
    examples in the README and in this file.
 2. Commit as `chore: release <version>`.
-3. Build the package for the server, e.g. `make deb`, and install it as
-   described under [Deployment](../README.md#deployment).
+3. Tag the commit as `v<version>` and push it, e.g.
+   `git tag v1.14 && git push origin main v1.14`.
+4. The [release workflow](../.github/workflows/release.yml) then runs the
+   tests, builds the linux binaries and Debian packages for amd64 and arm64,
+   and publishes them with a `SHA256SUMS` file as a GitHub release. It fails
+   if the tag doesn't match `VERSION`.
+5. Install the package on the server as described under
+   [Deployment](../README.md#deployment).
+
+Without GitHub, build the package locally with `make deb` instead.
+
+The [lint workflow](../.github/workflows/lint.yml) runs golangci-lint on
+every push to `main` and on pull requests.

@@ -21,6 +21,7 @@ internal/store/         SQLite schema and queries
 internal/server/        HTTP handlers, templates and static files
 build/package/deb/      Debian package build script, systemd unit, maintainer scripts
 Dockerfile              container image
+.golangci.yml           linter configuration
 VERSION                 release version
 docs/                   development, build and API documentation
 ```
@@ -36,6 +37,18 @@ The database is created on first start. The seed program adds fictional metal
 bands, venues and festivals, with generated logos for some of them and events
 both in the past and upcoming. It accepts `-db` (or `BANDAPP_DB`) like the
 server, and refuses to run on a database that already has data.
+
+## Linting and tests
+
+```sh
+make lint                          # golangci-lint, configured in .golangci.yml
+go test ./...
+```
+
+`make lint` needs [golangci-lint](https://golangci-lint.run) v2. Besides the
+standard checks it runs gosec, errorlint, revive and the SQL rows/close
+checks, and checks formatting with gofmt and goimports. A finding that is a
+false positive gets a `//nolint:<linter> // <reason>` comment on that line.
 
 See the [README](../README.md#configuration) for the `-db` and `-addr`
 settings, [building.md](building.md) for builds and releases, and
