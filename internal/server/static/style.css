@@ -14,6 +14,9 @@
     --cyan: #35e0ff;
     --lime: #b6ff5c;
     --red: #ff5c6c;
+    /* logo backgrounds: dark by default, light for logos with dark artwork (see app.js) */
+    --logo-dark: #0c0814;
+    --logo-light: #f3eff8;
     --radius: 16px;
     --tabbar-h: 64px;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -291,8 +294,22 @@ a.row:any-link { color: var(--text); }
     height: 52px;
     border-radius: 12px;
     object-fit: contain;
-    background: #0c0814;
+    background: var(--logo-dark);
     padding: 4px;
+}
+
+img.logo, img.hero-logo, img.logo-preview {
+    transition: background-color 0.15s;
+}
+
+/* Set by app.js on logos whose artwork is too dark to read on the dark background. */
+img.logo.on-light, img.logo-preview.on-light {
+    background: var(--logo-light);
+}
+
+img.hero-logo.on-light {
+    background: var(--logo-light);
+    padding: 12px;
 }
 
 .placeholder {
@@ -501,7 +518,7 @@ input[type="file"]::file-selector-button {
     max-height: 100px;
     object-fit: contain;
     border-radius: 10px;
-    background: #0c0814;
+    background: var(--logo-dark);
     padding: 6px;
 }
 

@@ -24,4 +24,72 @@
       document.getElementById("toast").replaceChildren();
     }
   });
+
+  // Logo contrast. Logos are shown on a dark background, which hides logos with
+  // dark artwork on a transparent background. Once a logo has loaded, look at its
+  // visible pixels and give it a light background (class "on-light") when most of
+  // the artwork reads better on light than on dark.
+  const LOGOS = "img.logo, img.hero-logo, img.logo-preview";
+  const SAMPLE = 64; // logos are sampled at most this many pixels wide or high
+  const decisions = new Map(); // logo URL -> needs a light background
+
+  // Relative luminance (WCAG) of the dark logo background, --logo-dark: #0c0814.
+  const DARK_BG = 0.0035;
+  // Relative luminance of the light logo background, --logo-light: #f3eff8.
+  const LIGHT_BG = 0.87;
+
+  const linear = (c) => {
+    c /= 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+
+  // needsLightBackground reports whether the logo's artwork contrasts better with
+  // the light background than with the dark one.
+  const needsLightBackground = (img) => {
+    let w = img.naturalWidth || SAMPLE;
+    let h = img.naturalHeight || SAMPLE;
+    const scale = Math.min(1, SAMPLE / Math.max(w, h));
+    w = Math.max(1, Math.round(w * scale));
+    h = Math.max(1, Math.round(h * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+
+    let ink = 0; // total opacity of all visible pixels
+    let preferLight = 0; // ... of the pixels that contrast better on light
+    for (let i = 0; i < px.length; i += 4) {
+      const a = px[i + 3] / 255;
+      if (a < 0.1) continue;
+      const l = 0.2126 * linear(px[i]) + 0.7152 * linear(px[i + 1]) + 0.0722 * linear(px[i + 2]);
+      ink += a;
+      if ((LIGHT_BG + 0.05) / (l + 0.05) > (l + 0.05) / (DARK_BG + 0.05)) preferLight += a;
+    }
+
+    // An (almost) opaque image brings its own background, so leave it alone.
+    if (ink === 0 || ink > 0.97 * w * h) return false;
+    return preferLight > ink / 2;
+  };
+
+  const checkLogo = (img) => {
+    if (!img.matches?.(LOGOS) || !img.complete) return;
+    let light = decisions.get(img.src);
+    if (light === undefined) {
+      try {
+        light = needsLightBackground(img);
+      } catch {
+        return; // the image couldn't be read (e.g. broken); keep the default background
+      }
+      decisions.set(img.src, light);
+    }
+    img.classList.toggle("on-light", light);
+  };
+
+  // Images fire "load" for every new page htmx swaps in; load doesn't bubble, so capture it.
+  document.addEventListener("load", (e) => checkLogo(e.target), true);
+  // Logos that finished loading before this deferred script ran.
+  document.querySelectorAll(LOGOS).forEach(checkLogo);
 })();
