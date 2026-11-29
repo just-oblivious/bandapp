@@ -74,6 +74,18 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /static/", cacheFor(24*time.Hour, http.FileServerFS(static)))
+	// Browsers and iOS also look for icons at fixed root paths, regardless of the
+	// <link> tags in the layout.
+	for path, file := range map[string]string{
+		"/favicon.ico":                      "static/favicon-32.png",
+		"/apple-touch-icon.png":             "static/apple-touch-icon.png",
+		"/apple-touch-icon-precomposed.png": "static/apple-touch-icon.png",
+	} {
+		mux.Handle("GET "+path, cacheFor(24*time.Hour, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "image/png")
+			http.ServeFileFS(w, r, static, file)
+		})))
+	}
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/events", http.StatusFound)
 	})

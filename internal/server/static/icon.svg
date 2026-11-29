@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- bandapp icon: a neon guitar pick with a lightning bolt, on the app's dark
+       background with its pink and cyan glows. Full-bleed square: iOS rounds the corners. -->
+  <defs>
+    <radialGradient id="glow-pink" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(0 0) scale(420 300)">
+      <stop offset="0" stop-color="#ff3d9a" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff3d9a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-cyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(512 512) scale(380 300)">
+      <stop offset="0" stop-color="#35e0ff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#35e0ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pick" x1="120" y1="90" x2="400" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb238"/>
+      <stop offset="0.55" stop-color="#ff3d9a"/>
+      <stop offset="1" stop-color="#35e0ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#120d1c"/>
+  <rect width="512" height="512" fill="url(#glow-pink)"/>
+  <rect width="512" height="512" fill="url(#glow-cyan)"/>
+  <path fill="url(#pick)"
+    d="M256 456C236 456 210 420 168 358C124 292 92 236 92 184C92 116 160 74 256 74C352 74 420 116 420 184C420 236 388 292 344 358C302 420 276 456 256 456Z"/>
+  <path fill="#120d1c" d="M284 122L184 266H244L218 394L328 236H266L294 122Z"/>
+</svg>
