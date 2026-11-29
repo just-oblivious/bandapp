@@ -23,6 +23,7 @@ build/package/deb/      Debian package build script, systemd unit, maintainer sc
 Dockerfile              container image
 .golangci.yml           linter configuration
 VERSION                 release version
+AGENTS.md               instructions for AI coding agents (CLAUDE.md imports it)
 docs/                   development, build and API documentation
 ```
 
@@ -42,13 +43,17 @@ server, and refuses to run on a database that already has data.
 
 ```sh
 make lint                          # golangci-lint, configured in .golangci.yml
-go test ./...
+go test ./...                      # only the markdown renderer has a test
 ```
 
 `make lint` needs [golangci-lint](https://golangci-lint.run) v2. Besides the
 standard checks it runs gosec, errorlint, revive and the SQL rows/close
 checks, and checks formatting with gofmt and goimports. A finding that is a
 false positive gets a `//nolint:<linter> // <reason>` comment on that line.
+
+The only test is `internal/server/markdown_test.go`; new tests aren't added.
+Check changes with `make lint` and by trying them in the running app.
+[AGENTS.md](../AGENTS.md) gives AI coding agents the same rule.
 
 See the [README](../README.md#configuration) for the `-db` and `-addr`
 settings, [building.md](building.md) for builds and releases, and
