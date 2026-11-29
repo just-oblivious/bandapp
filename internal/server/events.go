@@ -26,16 +26,13 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The list is chronological: past events oldest first, then upcoming events.
 	upcoming, past := splitByDate(events)
-	past = slices.Clone(past)
-	slices.Reverse(past)
 	data := eventListData{Q: q, Upcoming: upcoming, Past: past}
 	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
 }
 
 // splitByDate splits events, sorted newest first, into upcoming events (today
-// or later, soonest first) and past events (most recent first).
+// or later) and past events, both in chronological order (oldest first).
 func splitByDate(events []models.EventView) (upcoming, past []models.EventView) {
 	today := time.Now().Format(dateLayout)
 	split := len(events)
@@ -47,7 +44,9 @@ func splitByDate(events []models.EventView) (upcoming, past []models.EventView) 
 	}
 	upcoming = slices.Clone(events[:split])
 	slices.Reverse(upcoming)
-	return upcoming, events[split:]
+	past = slices.Clone(events[split:])
+	slices.Reverse(past)
+	return upcoming, past
 }
 
 func (s *server) showEvent(w http.ResponseWriter, r *http.Request) {

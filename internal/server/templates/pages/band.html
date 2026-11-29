@@ -12,12 +12,12 @@
 {{end}}
 
 {{if or .Upcoming .Past}}
+<h2 class="divider past">Seen live {{len .Past}}×</h2>
+{{with .Past}}<ul class="list">{{range .}}{{template "bandEventRow" .}}{{end}}</ul>{{else}}<p class="empty">Not seen live yet.</p>{{end}}
 {{with .Upcoming}}
 <h2 class="divider upcoming">Upcoming</h2>
 <ul class="list">{{range .}}{{template "bandEventRow" .}}{{end}}</ul>
 {{end}}
-<h2 class="divider past">Seen live {{len .Past}}×</h2>
-{{with .Past}}<ul class="list">{{range .}}{{template "bandEventRow" .}}{{end}}</ul>{{else}}<p class="empty">Not seen live yet.</p>{{end}}
 {{else}}<p class="empty">Not seen live yet.</p>{{end}}
 {{end}}
 
