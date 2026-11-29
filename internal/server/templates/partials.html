@@ -8,7 +8,7 @@
   hx-replace-url="true">
 {{end}}
 
-{{define "dateBadge"}}<span class="date-badge"><span class="dow">{{weekday .}}</span><span class="dom">{{day .}}</span><span class="mon">{{month .}}</span><span class="yr">{{year .}}</span></span>{{end}}
+{{define "dateBadge"}}<span class="date-badge{{if isToday .}} today{{end}}"{{if isToday .}} title="Today"{{end}}><span class="dow">{{weekday .}}</span><span class="dom">{{day .}}</span><span class="mon">{{month .}}</span><span class="yr">{{year .}}</span></span>{{end}}
 
 {{define "eventRow"}}
 <li><a class="row event-row" href="/events/{{.ID}}">

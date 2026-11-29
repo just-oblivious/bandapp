@@ -42,6 +42,7 @@ var funcs = template.FuncMap{
 	"month":      func(s string) string { return formatDate(s, "Jan") },
 	"year":       func(s string) string { return formatDate(s, "2006") },
 	"weekday":    func(s string) string { return formatDate(s, "Mon") },
+	"isToday":    func(s string) bool { return s == time.Now().Format(dateLayout) },
 	"eventTitle": eventTitle,
 	"bandNames": func(bands []models.BandView) string {
 		names := make([]string, len(bands))

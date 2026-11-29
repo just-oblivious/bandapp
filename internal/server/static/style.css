@@ -426,6 +426,17 @@ img.hero-logo.on-light {
 .ticket p { margin: 0; }
 .ticket .date-badge { width: 64px; background: var(--bg); }
 
+/* Today's gig: a lit-up ticket stub. After the .ticket rule so it wins there too. */
+.date-badge.today {
+    color: #1a0b14;
+    background: linear-gradient(160deg, var(--orange), var(--pink));
+    border: 1px solid transparent;
+    box-shadow: 0 0 0 2px rgba(255, 61, 154, 0.35), 0 4px 18px rgba(255, 61, 154, 0.5);
+}
+
+.date-badge.today .dow,
+.date-badge.today .yr { color: inherit; opacity: 0.8; }
+
 .card { margin: 0; }
 
 .lineup { counter-reset: lineup; }
