@@ -25,6 +25,27 @@
     }
   });
 
+  // Give the sticky search bar its backdrop only while it is stuck to the top,
+  // which CSS can't detect: watch the page header above it, and call the bar
+  // stuck once the header has scrolled up past the bar's sticky offset.
+  let headObserver;
+  const watchSearchBar = () => {
+    headObserver?.disconnect();
+    const bar = document.querySelector(".search-bar");
+    const head = document.querySelector(".page-head");
+    if (!bar || !head) return;
+    const offset = parseFloat(getComputedStyle(bar).top) || 0;
+    headObserver = new IntersectionObserver(
+      ([entry]) => bar.classList.toggle("stuck", !entry.isIntersecting && entry.boundingClientRect.top < offset),
+      { rootMargin: `${-offset}px 0px 0px 0px` },
+    );
+    headObserver.observe(head);
+  };
+  watchSearchBar();
+  document.addEventListener("htmx:after:swap", (e) => {
+    if (e.target === document.body) watchSearchBar();
+  });
+
   // The event list is chronological and opens scrolled to the split between past
   // and upcoming gigs (#now). Only on page loads: search results replace just
   // #list, and must not scroll the search box away while typing.

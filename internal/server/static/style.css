@@ -202,15 +202,23 @@ a.fab:any-link { color: #1a0b14; }
 }
 
 /* The search box stays at the top of the list views while the list scrolls
-   under it, with the same frosted backdrop as the tab bar. It spans the page
-   padding so rows don't show beside it, and sticks below the status bar strip. */
+   under it. It spans the page padding so rows don't show beside it, and sticks
+   below the status bar strip. It is transparent in its normal place, so the
+   page background flows through, and gets the tab bar's frosted backdrop only
+   once it is stuck (class set by app.js). */
 .search-bar {
     position: sticky;
     top: env(safe-area-inset-top, 0px);
     z-index: 5;
     margin: 0 -16px;
     padding: 8px 16px;
-    background: rgba(18, 13, 28, 0.82);
+    border-bottom: 1px solid transparent;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.search-bar.stuck {
+    background-color: rgba(18, 13, 28, 0.82);
+    border-bottom-color: var(--line);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
 }
