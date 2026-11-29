@@ -46,6 +46,21 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
+/* Backdrop behind the status bar when running from the Home Screen, so content
+   doesn't scroll visibly under the clock. Zero height in Safari. */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 6;
+    height: env(safe-area-inset-top, 0px);
+    background: rgba(18, 13, 28, 0.82);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+
 a:any-link { color: var(--cyan); text-decoration: none; }
 
 .page {
@@ -186,6 +201,22 @@ a.fab:any-link { color: #1a0b14; }
     appearance: none;
 }
 
+/* The search box stays at the top of the list views while the list scrolls
+   under it, with the same frosted backdrop as the tab bar. It spans the page
+   padding so rows don't show beside it, and sticks below the status bar strip. */
+.search-bar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    margin: 0 -16px;
+    padding: 8px 16px;
+    background: rgba(18, 13, 28, 0.82);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+}
+
+.search-bar .search { margin: 0; }
+
 .search:focus, input:focus, textarea:focus {
     outline: none;
     border-color: var(--pink);
@@ -283,9 +314,9 @@ a.row:any-link { color: var(--text); }
 .divider.city::before { content: "📍"; letter-spacing: 0; }
 
 /* Split between past and upcoming events; the list opens scrolled here, with
-   a peek at the most recent past gig above it. */
+   a peek at the most recent past gig below the sticky search bar (~64px). */
 .now-marker {
-    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 56px);
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 64px + 56px);
 }
 
 .empty {

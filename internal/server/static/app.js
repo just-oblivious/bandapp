@@ -30,8 +30,9 @@
   // #list, and must not scroll the search box away while typing.
   const scrollToNow = () => document.getElementById("now")?.scrollIntoView({ block: "start" });
   scrollToNow();
-  document.addEventListener("htmx:after:settle", (e) => {
-    // htmx scrolls a new page to the top right after this event; scroll once it has.
+  document.addEventListener("htmx:after:swap", (e) => {
+    // htmx 4 scrolls a new page to the top just before this event, after
+    // htmx:after:settle, so scroll from here.
     if (e.target === document.body) requestAnimationFrame(scrollToNow);
   });
 
