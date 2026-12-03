@@ -9,9 +9,35 @@ import (
 	"unicode/utf8"
 )
 
+// calendarTZ is the time zone of event start times.
+const calendarTZ = "Europe/Amsterdam"
+
+// calendarVTimezone describes calendarTZ for calendar apps: CET, with CEST from
+// the last Sunday of March to the last Sunday of October.
+var calendarVTimezone = []string{
+	"BEGIN:VTIMEZONE",
+	"TZID:" + calendarTZ,
+	"BEGIN:DAYLIGHT",
+	"TZOFFSETFROM:+0100",
+	"TZOFFSETTO:+0200",
+	"TZNAME:CEST",
+	"DTSTART:19700329T020000",
+	"RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+	"END:DAYLIGHT",
+	"BEGIN:STANDARD",
+	"TZOFFSETFROM:+0200",
+	"TZOFFSETTO:+0100",
+	"TZNAME:CET",
+	"DTSTART:19701025T030000",
+	"RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+	"END:STANDARD",
+	"END:VTIMEZONE",
+}
+
 // calendar serves all events as an iCalendar (RFC 5545) feed that calendar apps
-// can subscribe to. Events are all-day; the title is the line-up, the location
-// is the venue, and the description holds the line-up, event note and venue note.
+// can subscribe to. Events run from their start time until midnight; the title
+// is the line-up, the location is the venue, and the description holds the
+// line-up, event note and venue note.
 func (s *server) calendar(w http.ResponseWriter, r *http.Request) {
 	events, err := s.store.ListEvents(r.Context(), "")
 	if err != nil {
@@ -43,24 +69,29 @@ func (s *server) calendar(w http.ResponseWriter, r *http.Request) {
 	c.prop("X-WR-CALNAME", "bandapp")
 	c.line("REFRESH-INTERVAL;VALUE=DURATION:PT1H")
 	c.line("X-PUBLISHED-TTL:PT1H")
+	for _, l := range calendarVTimezone {
+		c.line(l)
+	}
 
+	const localLayout = "20060102T150405"
 	for _, e := range events {
-		start, err := time.Parse(dateLayout, e.Date)
+		// Parsed as UTC only to format the wall-clock time; the TZID gives the zone.
+		start, err := time.Parse(dateLayout+" "+timeLayout, e.Date+" "+e.Time)
 		if err != nil {
 			continue
 		}
+		end := time.Date(start.Year(), start.Month(), start.Day()+1, 0, 0, 0, 0, time.UTC)
 		c.line("BEGIN:VEVENT")
 		c.line(fmt.Sprintf("UID:event-%d@bandapp", e.ID))
 		c.line("DTSTAMP:" + stamp)
-		c.line("DTSTART;VALUE=DATE:" + start.Format("20060102"))
-		c.line("DTEND;VALUE=DATE:" + start.AddDate(0, 0, 1).Format("20060102"))
+		c.line("DTSTART;TZID=" + calendarTZ + ":" + start.Format(localLayout))
+		c.line("DTEND;TZID=" + calendarTZ + ":" + end.Format(localLayout))
 		c.prop("SUMMARY", calendarSummary(e))
 		if e.Venue != nil {
 			c.prop("LOCATION", e.Venue.Name+", "+e.Venue.City)
 		}
 		c.prop("DESCRIPTION", calendarDescription(e, venueNotes))
 		c.prop("URL", fmt.Sprintf("%s/events/%d", baseURL, e.ID))
-		c.line("TRANSP:TRANSPARENT")
 		c.line("END:VEVENT")
 	}
 	c.line("END:VCALENDAR")

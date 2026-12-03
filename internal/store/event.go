@@ -12,6 +12,7 @@ func (s *Store) CreateEvent(ctx context.Context, event *models.EventCreate) (int
 	var b updateInsertBuilder
 
 	b.AddString("event_date", &event.Date)
+	b.AddString("event_time", &event.Time)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
 	b.AddRef("venue_id", event.VenueID)
@@ -50,6 +51,7 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 	var b updateInsertBuilder
 
 	b.AddString("event_date", event.Date)
+	b.AddString("event_time", event.Time)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
 	b.AddRef("venue_id", event.VenueID)
@@ -139,7 +141,7 @@ func (s *Store) GetEvent(ctx context.Context, id int64) (models.EventView, error
 	return events[0], nil
 }
 
-// ListEvents lists events in reverse-chronological order. A non-empty query filters
+// ListEvents lists events in reverse-chronological order (by date and start time). A non-empty query filters
 // on date, event name, venue name, city, and band names.
 func (s *Store) ListEvents(ctx context.Context, query string) ([]models.EventView, error) {
 	if query == "" {
@@ -174,10 +176,10 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 
 	//nolint:gosec // G202: where is a constant fragment from this package; values go in as args.
 	q := `
-	SELECT e.event_id, e.event_date, e.event_name, e.event_note,
+	SELECT e.event_id, e.event_date, e.event_time, e.event_name, e.event_note,
 		v.venue_id, v.venue_name, v.venue_city, coalesce(logo_version(v.venue_logo), '')
 	` + from + `
-	ORDER BY e.event_date DESC, e.event_id DESC;`
+	ORDER BY e.event_date DESC, e.event_time DESC, e.event_id DESC;`
 
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
@@ -194,7 +196,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 		var vname, vcity sql.NullString
 		var vlogo string
 
-		if err := rows.Scan(&e.ID, &e.Date, &e.Name, &e.Note, &vid, &vname, &vcity, &vlogo); err != nil {
+		if err := rows.Scan(&e.ID, &e.Date, &e.Time, &e.Name, &e.Note, &vid, &vname, &vcity, &vlogo); err != nil {
 			return nil, fmt.Errorf("error listing events: %w", err)
 		}
 

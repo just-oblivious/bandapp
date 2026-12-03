@@ -2,6 +2,7 @@ package models
 
 type EventCreate struct {
 	Date    string
+	Time    string // start time, "15:04" in the Europe/Amsterdam time zone
 	Name    *string
 	Note    *string
 	VenueID *int64
@@ -13,6 +14,7 @@ type EventCreate struct {
 type EventPatch struct {
 	ID      int64
 	Date    *string
+	Time    *string
 	Name    *string
 	Note    *string
 	VenueID *int64
@@ -22,6 +24,7 @@ type EventPatch struct {
 type EventView struct {
 	ID    int64
 	Date  string
+	Time  string // start time, "15:04" in the Europe/Amsterdam time zone
 	Name  *string
 	Note  *string
 	Venue *VenueView

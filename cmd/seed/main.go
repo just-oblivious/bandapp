@@ -240,6 +240,7 @@ func run(ctx context.Context, dbPath string) (err error) {
 		}
 		rec := models.EventCreate{
 			Date:    e.date,
+			Time:    "20:00",
 			Name:    optional(e.name),
 			Note:    optional(e.note),
 			VenueID: &venueID,

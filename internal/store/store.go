@@ -92,6 +92,7 @@ func (s *Store) init(ctx context.Context) error {
 	CREATE TABLE IF NOT EXISTS event (
 		event_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		event_date TEXT NOT NULL,
+		event_time TEXT NOT NULL DEFAULT '20:00',
 		event_name TEXT,
 		event_note TEXT,
 		venue_id INTEGER REFERENCES venue(venue_id) ON DELETE RESTRICT
@@ -108,6 +109,10 @@ func (s *Store) init(ctx context.Context) error {
 
 	if _, err := s.db.ExecContext(ctx, sql); err != nil {
 		return fmt.Errorf("error initializing database: %w", err)
+	}
+
+	if err := s.migrate(ctx); err != nil {
+		return err
 	}
 
 	// Names are looked up case-insensitively, so they must be unique ignoring case too.
@@ -127,6 +132,33 @@ func (s *Store) init(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// migrate brings a database created by an older version up to the current schema.
+func (s *Store) migrate(ctx context.Context) error {
+	// 1.18 added the event start time; existing events start at 20:00.
+	has, err := s.hasColumn(ctx, "event", "event_time")
+	if err != nil {
+		return err
+	}
+	if !has {
+		q := "ALTER TABLE event ADD COLUMN event_time TEXT NOT NULL DEFAULT '20:00';"
+		if _, err := s.db.ExecContext(ctx, q); err != nil {
+			return fmt.Errorf("error adding event start time: %w", err)
+		}
+		log.Printf("added a start time to events, set to 20:00 for existing events")
+	}
+	return nil
+}
+
+// hasColumn reports whether table has a column named col.
+func (s *Store) hasColumn(ctx context.Context, table, col string) (bool, error) {
+	row := s.db.QueryRowContext(ctx, "SELECT count(*) FROM pragma_table_info(?) WHERE name = ?;", table, col)
+	var n int
+	if err := row.Scan(&n); err != nil {
+		return false, fmt.Errorf("error reading schema of %s: %w", table, err)
+	}
+	return n > 0, nil
 }
 
 // checkAffected returns ErrNotFound when res affected no rows.

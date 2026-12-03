@@ -7,6 +7,7 @@
 {{end}}
 <form class="form" method="post" action="{{if .Event.ID}}/events/{{.Event.ID}}{{else}}/events{{end}}">
   <label class="field"><span>Date</span><input type="date" name="date" value="{{.Event.Date}}" required></label>
+  <label class="field"><span>Start time</span><input type="time" name="time" value="{{.Event.Time}}" required></label>
   <label class="field"><span>Name</span><input type="text" name="name" value="{{deref .Event.Name}}" placeholder="Tour name, festival, …"></label>
   <label class="field"><span>Venue</span>
     <input type="text" name="venue" value="{{with .Event.Venue}}{{.Name}}{{end}}" list="venue-names" placeholder="Start typing…" autocomplete="off">

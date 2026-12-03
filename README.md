@@ -4,8 +4,9 @@ A small web application to keep track of the live events you've been to:
 the concerts and festivals you visited, the bands that played, and the venues
 they took place at.
 
-- **Events** are single-day: a date, an optional name and note, a venue, and
-  the bands that played in running order. The event list is chronological,
+- **Events** are single-day: a date and start time, an optional name and
+  note, a venue, and the bands that played in running order. The start time
+  is shown on the event page only. The event list is chronological,
   grouped by month, and opens scrolled to where past gigs end and upcoming
   ones begin.
 - **Bands** have a name, logo and note, and list the events they played at.
@@ -33,10 +34,13 @@ reverse proxy that handles access control.
 
 `GET /calendar.ics` is an iCalendar feed of all events, for subscribing from
 a calendar app (e.g. `https://bandapp.example.com/calendar.ics`, or
-`webcal://…`). Each event is an all-day entry titled with its bands, comma
-separated, located at its venue, with the line-up, the event note and the
+`webcal://…`). Each event runs from its start time until midnight, is titled
+with its bands, comma separated, located at its venue, with the line-up, the event note and the
 venue note in the description. Calendar apps that can't send credentials
 need the reverse proxy to let this path through.
+
+Start times are in the Europe/Amsterdam time zone. Upgrading from 1.17 or
+earlier gives existing events a start time of 20:00.
 
 ## Documentation
 

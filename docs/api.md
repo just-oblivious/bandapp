@@ -17,7 +17,7 @@ BASE=http://localhost:8080
 |------------------------|----------------------------------------------------|
 | `POST /venues`         | `name`, `city` (both required), `note`, `logo`     |
 | `POST /bands`          | `name` (required), `note`, `logo`                  |
-| `POST /events`         | `date` (required, `YYYY-MM-DD`), `name`, `note`, `venue`, `band` (repeatable) |
+| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `venue`, `band` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
   (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; any
@@ -46,7 +46,7 @@ or send `remove_logo=1` to remove it.
 | Status | Meaning                                                          |
 |--------|------------------------------------------------------------------|
 | `303`  | Saved. `Location` is the record, e.g. `/bands/42`                |
-| `400`  | Invalid input: missing field, bad date, unknown venue, bad logo  |
+| `400`  | Invalid input: missing field, bad date or time, unknown venue, bad logo |
 | `404`  | No record with that ID (updates and deletes)                     |
 | `409`  | A band or venue with that name already exists                    |
 | `500`  | Server error                                                     |
@@ -65,6 +65,7 @@ curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$BASE/bands" \
 
 curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$BASE/events" \
   --data-urlencode date=2027-02-21 \
+  --data-urlencode time=19:30 \
   --data-urlencode name="The Halo Effect + Lacuna Coil" \
   --data-urlencode venue=013 \
   --data-urlencode band="Omnium Gatherum" \
@@ -129,18 +130,18 @@ done < bands.txt
 
 ### Events
 
-`events.txt`: date, name (optional), venue, bands separated by `;` in running
-order, note (optional).
+`events.txt`: date, start time, name (optional), venue, bands separated by
+`;` in running order, note (optional).
 
 ```
-2027-02-13||Dynamo|Comastatic
-2027-02-21|The Halo Effect + Lacuna Coil|013|Omnium Gatherum;Lacuna Coil;The Halo Effect
-2027-05-23|Night at TivoliVredenburg|TivoliVredenburg|Dead By April;Memphis May Fire|Bring earplugs
+2027-02-13|20:00||Dynamo|Comastatic
+2027-02-21|19:30|The Halo Effect + Lacuna Coil|013|Omnium Gatherum;Lacuna Coil;The Halo Effect
+2027-05-23|20:00|Night at TivoliVredenburg|TivoliVredenburg|Dead By April;Memphis May Fire|Bring earplugs
 ```
 
 ```sh
-while IFS='|' read -r date name venue bands note; do
-  args=(--data-urlencode "date=$date" --data-urlencode "name=$name"
+while IFS='|' read -r date time name venue bands note; do
+  args=(--data-urlencode "date=$date" --data-urlencode "time=$time" --data-urlencode "name=$name"
         --data-urlencode "venue=$venue" --data-urlencode "note=$note")
   IFS=';' read -r -a lineup <<< "$bands"
   for band in "${lineup[@]}"; do args+=(--data-urlencode "band=$band"); done
@@ -149,5 +150,5 @@ while IFS='|' read -r date name venue bands note; do
 done < events.txt
 ```
 
-A `400` for an event usually means its venue doesn't exist yet or the date is
-not `YYYY-MM-DD`; fix the line and import just that line again.
+A `400` for an event usually means its venue doesn't exist yet, the date is
+not `YYYY-MM-DD` or the time is not `HH:MM`; fix the line and import just that line again.

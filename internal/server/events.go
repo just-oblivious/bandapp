@@ -115,7 +115,7 @@ func (s *server) renderEventForm(w http.ResponseWriter, r *http.Request, title s
 }
 
 func (s *server) newEvent(w http.ResponseWriter, r *http.Request) {
-	event := models.EventView{Date: time.Now().Format(dateLayout)}
+	event := models.EventView{Date: time.Now().Format(dateLayout), Time: defaultEventTime}
 	s.renderEventForm(w, r, "New event", event)
 }
 
@@ -140,9 +140,13 @@ func (s *server) eventBandRow(w http.ResponseWriter, r *http.Request) {
 	s.renderPartial(w, r, "bandRow", models.BandView{})
 }
 
+// defaultEventTime is the start time a new event gets in the form.
+const defaultEventTime = "20:00"
+
 // eventForm holds the parsed event form.
 type eventForm struct {
 	Date    string
+	Time    string
 	Name    string
 	Note    string
 	VenueID int64 // 0 means no venue
@@ -166,7 +170,21 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 		return f, badRequest("invalid date %q: %w", date, err)
 	}
 
+	start, err := required(r, "time")
+	if err != nil {
+		return f, err
+	}
+	t, err := time.Parse(timeLayout, start)
+	if err != nil {
+		// Browsers send seconds too when a time input has a step below a minute.
+		t, err = time.Parse(time.TimeOnly, start)
+	}
+	if err != nil {
+		return f, badRequest("invalid time %q: %w", start, err)
+	}
+
 	f.Date = date
+	f.Time = t.Format(timeLayout)
 	f.Name = formValue(r, "name")
 	f.Note = formValue(r, "note")
 
@@ -233,6 +251,7 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 
 	event := models.EventCreate{
 		Date:    f.Date,
+		Time:    f.Time,
 		Name:    nilIfEmpty(f.Name),
 		Note:    nilIfEmpty(f.Note),
 		VenueID: &f.VenueID,
@@ -264,6 +283,7 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 	patch := models.EventPatch{
 		ID:      id,
 		Date:    &f.Date,
+		Time:    &f.Time,
 		Name:    &f.Name,
 		Note:    &f.Note,
 		VenueID: &f.VenueID,

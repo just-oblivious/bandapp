@@ -21,7 +21,10 @@ import (
 //go:embed templates
 var templateFS embed.FS
 
-const dateLayout = "2006-01-02"
+const (
+	dateLayout = "2006-01-02"
+	timeLayout = "15:04"
+)
 
 // templates holds one template set per page, each combined with the shared layout and partials.
 type templates struct {
