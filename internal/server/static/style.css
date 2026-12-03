@@ -613,7 +613,7 @@ img.hero-logo.on-light {
 
 .format-help span { white-space: nowrap; }
 
-input[type="text"], input[type="date"], textarea {
+input[type="text"], input[type="date"], input[type="time"], textarea {
     width: 100%;
     min-width: 0;
     font: inherit;
@@ -627,7 +627,14 @@ input[type="text"], input[type="date"], textarea {
     appearance: none;
 }
 
-input[type="date"] { min-height: 48px; }
+input[type="date"], input[type="time"] { min-height: 48px; }
+
+/* Fields side by side, e.g. date and start time. */
+.field-row {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 12px;
+}
 
 textarea { resize: vertical; }
 
