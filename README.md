@@ -58,14 +58,14 @@ Flags take precedence over environment variables.
 | `-addr` | `BANDAPP_ADDR` | `:8080`  | address to listen on          |
 
 Requests and application events are logged to stdout/stderr. The first log
-line shows the version, e.g. `bandapp 1.19`.
+line shows the version, e.g. `bandapp 1.20`.
 
 ## Deployment
 
 ### Debian package (systemd)
 
 ```sh
-sudo apt install ./bandapp_1.19_amd64.deb
+sudo apt install ./bandapp_1.20_amd64.deb
 ```
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`
