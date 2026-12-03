@@ -29,6 +29,15 @@ The UI is a dark-themed, mobile-first (iPhone) htmx front end with a bottom
 tab bar. It is a single user app without authentication; put it behind a
 reverse proxy that handles access control.
 
+## Calendar feed
+
+`GET /calendar.ics` is an iCalendar feed of all events, for subscribing from
+a calendar app (e.g. `https://bandapp.example.com/calendar.ics`, or
+`webcal://…`). Each event is an all-day entry titled with its bands, comma
+separated, located at its venue, with the line-up, the event note and the
+venue note in the description. Calendar apps that can't send credentials
+need the reverse proxy to let this path through.
+
 ## Documentation
 
 - [Development](docs/development.md): tech stack, project layout, running locally

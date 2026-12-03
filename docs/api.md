@@ -38,6 +38,9 @@ you want to keep, because a `note`, `name`, `venue` or `band` left out is
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 
+`GET /calendar.ics` returns all events as an iCalendar feed (see the
+[README](../README.md#calendar-feed)).
+
 ### Responses
 
 | Status | Meaning                                                          |
