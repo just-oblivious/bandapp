@@ -4,9 +4,9 @@ A small web application to keep track of the live events you've been to:
 the concerts and festivals you visited, the bands that played, and the venues
 they took place at.
 
-- **Events** are single-day: a date and start time, an optional name and
-  note, a venue, and the bands that played in running order. The start time
-  is shown on the event page only. The event list is chronological,
+- **Events** are single-day: a date and the time doors open, an optional
+  name and note, a venue, and the bands that played in running order. The
+  time is shown on the event page only. The event list is chronological,
   grouped by month, and opens scrolled to where past gigs end and upcoming
   ones begin.
 - **Bands** have a name, logo and note, and list the events they played at.

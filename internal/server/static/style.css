@@ -629,7 +629,7 @@ input[type="text"], input[type="date"], input[type="time"], textarea {
 
 input[type="date"], input[type="time"] { min-height: 48px; }
 
-/* Fields side by side, e.g. date and start time. */
+/* Fields side by side, e.g. date and doors open. */
 .field-row {
     display: grid;
     grid-template-columns: 3fr 2fr;
