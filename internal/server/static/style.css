@@ -380,11 +380,15 @@ a.row:any-link { color: var(--text); }
 
 /* ---------- logos ---------- */
 
+/* Logo images get rounded tiles through clip-path, not border-radius:
+   border-radius also rounds the artwork itself, cutting off its corners.
+   Keep the padding at least 0.3 times the radius so the artwork stays inside. */
+
 .logo {
     flex: none;
     width: 52px;
     height: 52px;
-    border-radius: 12px;
+    clip-path: inset(0 round 12px);
     object-fit: contain;
     background: var(--logo-dark);
     padding: 4px;
@@ -402,6 +406,7 @@ img.logo.on-light, img.logo-preview.on-light {
 img.hero-logo.on-light {
     background: var(--logo-light);
     padding: 12px;
+    clip-path: inset(0 round var(--radius));
 }
 
 .placeholder {
@@ -426,7 +431,6 @@ img.hero-logo.on-light {
     max-width: min(100%, 280px);
     max-height: 200px;
     object-fit: contain;
-    border-radius: var(--radius);
 }
 
 .hero-logo.placeholder {
@@ -670,7 +674,7 @@ input[type="file"]::file-selector-button {
     max-width: 160px;
     max-height: 100px;
     object-fit: contain;
-    border-radius: 10px;
+    clip-path: inset(0 round 10px);
     background: var(--logo-dark);
     padding: 6px;
 }
