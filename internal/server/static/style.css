@@ -529,7 +529,6 @@ img.hero-logo.on-light {
     background: linear-gradient(90deg, rgba(255, 178, 56, 0.12), var(--card) 70%);
     border-color: rgba(255, 178, 56, 0.35);
 }
-.lineup li.headliner .row-sub { color: var(--orange); }
 .lineup li .row::before {
     content: counter(lineup);
     flex: none;
