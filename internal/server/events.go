@@ -150,7 +150,7 @@ type eventForm struct {
 	Name    string
 	Note    string
 	VenueID int64 // 0 means no venue
-	BandIDs []int64
+	Bands   []models.EventBand
 }
 
 // parseEventForm parses the event form, looking up the venue by name and looking up
@@ -199,7 +199,7 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 		f.VenueID = id
 	}
 
-	f.BandIDs, err = s.resolveBands(r.Context(), r.Form["band"])
+	f.Bands, err = s.resolveBands(r.Context(), r.Form["band"], r.Form["headliner"])
 	if err != nil {
 		return f, err
 	}
@@ -207,11 +207,16 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	return f, nil
 }
 
-// resolveBands returns the IDs for the given band names in order, creating bands
-// that don't exist yet. Empty and duplicate names are skipped.
-func (s *server) resolveBands(ctx context.Context, names []string) ([]int64, error) {
-	ids := []int64{}
+// resolveBands returns the line-up for the given band names in order, creating bands
+// that don't exist yet. Empty and duplicate names are skipped. Bands named in
+// headliners (ignoring case) are marked as headliners.
+func (s *server) resolveBands(ctx context.Context, names, headliners []string) ([]models.EventBand, error) {
+	lineup := []models.EventBand{}
 	seen := make(map[string]bool)
+	headline := make(map[string]bool)
+	for _, name := range headliners {
+		headline[strings.ToLower(strings.TrimSpace(name))] = true
+	}
 
 	for _, name := range names {
 		name = strings.TrimSpace(name)
@@ -228,10 +233,10 @@ func (s *server) resolveBands(ctx context.Context, names []string) ([]int64, err
 		if err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		lineup = append(lineup, models.EventBand{BandID: id, Headliner: headline[key]})
 	}
 
-	return ids, nil
+	return lineup, nil
 }
 
 // nilIfEmpty returns nil for an empty string, and a pointer to it otherwise.
@@ -255,7 +260,7 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 		Name:    nilIfEmpty(f.Name),
 		Note:    nilIfEmpty(f.Note),
 		VenueID: &f.VenueID,
-		BandIDs: &f.BandIDs,
+		Bands:   &f.Bands,
 	}
 
 	id, err := s.store.CreateEvent(r.Context(), &event)
@@ -287,7 +292,7 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 		Name:    &f.Name,
 		Note:    &f.Note,
 		VenueID: &f.VenueID,
-		BandIDs: &f.BandIDs,
+		Bands:   &f.Bands,
 	}
 
 	if err := s.store.UpdateEvent(r.Context(), &patch); err != nil {

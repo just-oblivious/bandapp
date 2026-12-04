@@ -17,14 +17,16 @@ BASE=http://localhost:8080
 |------------------------|----------------------------------------------------|
 | `POST /venues`         | `name`, `city` (both required), `note`, `logo`     |
 | `POST /bands`          | `name` (required), `note`, `logo`                  |
-| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `venue`, `band` (repeatable) |
+| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `venue`, `band` (repeatable), `headliner` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
   (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; any
   image format, such as PNG, JPEG, GIF, WebP or SVG).
 - An event's `venue` is a venue **name** and must already exist. Its `band`
   fields are band names in running order; bands that don't exist yet are
-  created from just the name.
+  created from just the name. Its `headliner` fields name the bands in the
+  line-up that headline the event (any number of them); the line-up keeps its
+  running order.
 - Band and venue names are unique ignoring case, and are matched ignoring case.
 - Values are trimmed; empty optional fields are left unset.
 - A `note` is shown with a small markdown subset: `**bold**`, `*italic*`,
@@ -34,7 +36,7 @@ The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.
 
 An update replaces the whole record, like the edit form does: send every field
-you want to keep, because a `note`, `name`, `venue` or `band` left out is
+you want to keep, because a `note`, `name`, `venue`, `band` or `headliner` left out is
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 

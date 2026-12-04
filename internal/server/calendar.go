@@ -103,17 +103,25 @@ func (s *server) calendar(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(c.String()))
 }
 
-// calendarSummary returns the bands of an event, comma separated, falling back
-// to the event title for events without bands.
+// calendarSummary returns the headliners of an event in playing order, comma
+// separated, or all its bands when none are marked as headliner. Events without
+// bands fall back to the event title.
 func calendarSummary(e models.EventView) string {
-	if len(e.Bands) == 0 {
+	var all, headliners []string
+	for _, b := range e.Bands {
+		all = append(all, b.Name)
+		if b.Headliner {
+			headliners = append(headliners, b.Name)
+		}
+	}
+	switch {
+	case len(headliners) > 0:
+		return strings.Join(headliners, ", ")
+	case len(all) > 0:
+		return strings.Join(all, ", ")
+	default:
 		return eventTitle(e)
 	}
-	names := make([]string, len(e.Bands))
-	for i, b := range e.Bands {
-		names[i] = b.Name
-	}
-	return strings.Join(names, ", ")
 }
 
 // calendarDescription returns the line-up as a list, followed by the event's

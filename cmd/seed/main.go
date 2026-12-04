@@ -232,11 +232,14 @@ func run(ctx context.Context, dbPath string) (err error) {
 		if !ok {
 			return fmt.Errorf("event %s: unknown venue %q", e.date, e.venue)
 		}
-		ids := make([]int64, len(e.bands))
+		lineup := make([]models.EventBand, len(e.bands))
 		for i, name := range e.bands {
-			if ids[i], ok = bandIDs[name]; !ok {
+			if lineup[i].BandID, ok = bandIDs[name]; !ok {
 				return fmt.Errorf("event %s: unknown band %q", e.date, name)
 			}
+		}
+		if n := len(lineup); n > 0 {
+			lineup[n-1].Headliner = true // bands are in running order, headliner last
 		}
 		rec := models.EventCreate{
 			Date:    e.date,
@@ -244,7 +247,7 @@ func run(ctx context.Context, dbPath string) (err error) {
 			Name:    optional(e.name),
 			Note:    optional(e.note),
 			VenueID: &venueID,
-			BandIDs: &ids,
+			Bands:   &lineup,
 		}
 		if _, err := s.CreateEvent(ctx, &rec); err != nil {
 			return fmt.Errorf("event %s: %w", e.date, err)

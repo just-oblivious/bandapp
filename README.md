@@ -35,7 +35,8 @@ reverse proxy that handles access control.
 `GET /calendar.ics` is an iCalendar feed of all events, for subscribing from
 a calendar app (e.g. `https://bandapp.example.com/calendar.ics`, or
 `webcal://…`). Each event runs from its start time until midnight, is titled
-with its bands, comma separated, located at its venue, with the line-up, the event note and the
+with its headliners (or all its bands when none are marked), comma
+separated, located at its venue, with the line-up, the event note and the
 venue note in the description. Calendar apps that can't send credentials
 need the reverse proxy to let this path through.
 

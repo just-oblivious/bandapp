@@ -35,7 +35,7 @@ func (s *Store) CreateEvent(ctx context.Context, event *models.EventCreate) (int
 		return 0, fmt.Errorf("error creating event: %w", err)
 	}
 
-	if err := updateEventBands(ctx, tx, eventID, event.BandIDs); err != nil {
+	if err := updateEventBands(ctx, tx, eventID, event.Bands); err != nil {
 		return 0, err
 	}
 
@@ -79,7 +79,7 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 		return err
 	}
 
-	if err := updateEventBands(ctx, tx, event.ID, event.BandIDs); err != nil {
+	if err := updateEventBands(ctx, tx, event.ID, event.Bands); err != nil {
 		return err
 	}
 
@@ -102,9 +102,9 @@ func (s *Store) DeleteEvent(ctx context.Context, id int64) error {
 	return checkAffected(res, "event", id)
 }
 
-// updateEventBands associates bands with an event, play order is determined by the order of bandIDs.
-func updateEventBands(ctx context.Context, tx *sql.Tx, eventID int64, bandIDs *[]int64) error {
-	if bandIDs == nil {
+// updateEventBands associates bands with an event, play order is determined by the order of bands.
+func updateEventBands(ctx context.Context, tx *sql.Tx, eventID int64, bands *[]models.EventBand) error {
+	if bands == nil {
 		return nil
 	}
 
@@ -113,12 +113,18 @@ func updateEventBands(ctx context.Context, tx *sql.Tx, eventID int64, bandIDs *[
 		return fmt.Errorf("error associating bands with event %d: %w", eventID, err)
 	}
 
-	for i, bid := range *bandIDs {
+	for i, band := range *bands {
+		bid := band.BandID
 		po := int64(i)
+		var headliner int64
+		if band.Headliner {
+			headliner = 1
+		}
 		var b updateInsertBuilder
 		b.AddInt64("event_id", &eventID)
 		b.AddInt64("band_id", &bid)
 		b.AddInt64("play_order", &po)
+		b.AddInt64("headliner", &headliner)
 
 		q, args := b.InsertSQL("band_event")
 
@@ -218,7 +224,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 
 	//nolint:gosec // G202: same constant from clause as above.
 	bq := `
-	SELECT be.event_id, b.band_id, b.band_name, coalesce(logo_version(b.band_logo), '')
+	SELECT be.event_id, b.band_id, b.band_name, coalesce(logo_version(b.band_logo), ''), be.headliner
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
 	WHERE be.event_id IN (SELECT e.event_id ` + from + `)
@@ -233,7 +239,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 	for brows.Next() {
 		var eid int64
 		var b models.BandView
-		if err := brows.Scan(&eid, &b.ID, &b.Name, &b.LogoVersion); err != nil {
+		if err := brows.Scan(&eid, &b.ID, &b.Name, &b.LogoVersion, &b.Headliner); err != nil {
 			return nil, fmt.Errorf("error listing bands for events: %w", err)
 		}
 		if i, ok := index[eid]; ok {

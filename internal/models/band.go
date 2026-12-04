@@ -24,4 +24,6 @@ type BandView struct {
 	LogoVersion string
 	// EventCount is the number of events the band played at. Only set by ListBands.
 	EventCount int
+	// Headliner reports whether the band headlined the event. Only set for an event's bands.
+	Headliner bool
 }

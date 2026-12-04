@@ -25,6 +25,14 @@
     }
   });
 
+  // A band row's headliner checkbox posts the band's name, so it follows the
+  // band when rows are reordered or removed.
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches(".band-row input[name=band]")) return;
+    const check = e.target.closest(".band-row").querySelector("input[name=headliner]");
+    if (check) check.value = e.target.value;
+  });
+
   // Give the sticky search bar its backdrop only while it is stuck to the top,
   // which CSS can't detect: watch the page header above it, and call the bar
   // stuck once the header has scrolled up past the bar's sticky offset.

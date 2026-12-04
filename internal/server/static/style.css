@@ -525,6 +525,11 @@ img.hero-logo.on-light {
 
 .lineup { counter-reset: lineup; }
 .lineup li { counter-increment: lineup; position: relative; }
+.lineup li.headliner .row {
+    background: linear-gradient(90deg, rgba(255, 178, 56, 0.12), var(--card) 70%);
+    border-color: rgba(255, 178, 56, 0.35);
+}
+.lineup li.headliner .row-sub { color: var(--orange); }
 .lineup li .row::before {
     content: counter(lineup);
     flex: none;
@@ -687,6 +692,15 @@ input[type="file"]::file-selector-button {
 
 .band-row .grip { color: var(--pink); width: 14px; text-align: center; }
 .band-row input { flex: 1; }
+.band-row .headliner-check {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--muted);
+    cursor: pointer;
+}
+.band-row .headliner-check input { flex: none; margin: 0; accent-color: var(--orange); }
+.band-row .headliner-check:has(:checked) { color: var(--orange); }
 
 .danger-zone { margin-top: 40px; }
 

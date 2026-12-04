@@ -6,7 +6,7 @@ type EventCreate struct {
 	Name    *string
 	Note    *string
 	VenueID *int64
-	BandIDs *[]int64
+	Bands   *[]EventBand
 }
 
 // EventPatch holds the fields to change; nil fields are left untouched.
@@ -18,7 +18,13 @@ type EventPatch struct {
 	Name    *string
 	Note    *string
 	VenueID *int64
-	BandIDs *[]int64
+	Bands   *[]EventBand
+}
+
+// EventBand is a band in an event's line-up.
+type EventBand struct {
+	BandID    int64
+	Headliner bool
 }
 
 type EventView struct {

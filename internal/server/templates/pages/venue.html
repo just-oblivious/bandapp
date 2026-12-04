@@ -25,6 +25,6 @@
 {{define "venueEventRow"}}
 <li><a class="row event-row" href="/events/{{.ID}}">
   {{template "dateBadge" .Date}}
-  <span class="row-body"><span class="row-title">{{eventTitle .}}</span>{{with .Bands}}<span class="row-bands">{{bandNames .}}</span>{{end}}</span>
+  <span class="row-body"><span class="row-title">{{eventTitle .}}</span>{{with .Bands}}<span class="row-bands">{{template "bandNames" .}}</span>{{end}}</span>
 </a></li>
 {{end}}

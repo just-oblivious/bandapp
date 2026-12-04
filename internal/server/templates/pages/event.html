@@ -24,9 +24,9 @@
 {{with .Bands}}
 <ol class="list lineup">
   {{range .}}
-  <li><a class="row" href="/bands/{{.ID}}">
+  <li{{if .Headliner}} class="headliner"{{end}}><a class="row" href="/bands/{{.ID}}">
     {{template "bandLogo" .}}
-    <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+    <span class="row-body"><span class="row-title">{{.Name}}</span>{{if .Headliner}}<span class="row-sub">Headliner</span>{{end}}</span>
     <span class="chev">›</span>
   </a></li>
   {{end}}

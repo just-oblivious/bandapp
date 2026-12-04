@@ -48,13 +48,6 @@ var funcs = template.FuncMap{
 	"isToday":    func(s string) bool { return s == time.Now().Format(dateLayout) },
 	"eventTitle": eventTitle,
 	"markdown":   renderMarkdown,
-	"bandNames": func(bands []models.BandView) string {
-		names := make([]string, len(bands))
-		for i, b := range bands {
-			names[i] = b.Name
-		}
-		return strings.Join(names, " · ")
-	},
 	// logoURL returns the versioned URL of a logo, or "" when there is no logo.
 	"logoURL": func(kind string, id int64, version string) string {
 		if version == "" {

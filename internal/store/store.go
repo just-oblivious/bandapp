@@ -102,6 +102,7 @@ func (s *Store) init(ctx context.Context) error {
 		event_id INTEGER,
 		band_id INTEGER,
 		play_order INTEGER NOT NULL,
+		headliner INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (event_id, band_id),
 		FOREIGN KEY(event_id) REFERENCES event(event_id) ON DELETE CASCADE,
 		FOREIGN KEY(band_id) REFERENCES band(band_id) ON DELETE RESTRICT
@@ -147,6 +148,19 @@ func (s *Store) migrate(ctx context.Context) error {
 			return fmt.Errorf("error adding event start time: %w", err)
 		}
 		log.Printf("added a start time to events, set to 20:00 for existing events")
+	}
+
+	// 1.21 added headliners to the line-up; existing line-ups have none.
+	has, err = s.hasColumn(ctx, "band_event", "headliner")
+	if err != nil {
+		return err
+	}
+	if !has {
+		q := "ALTER TABLE band_event ADD COLUMN headliner INTEGER NOT NULL DEFAULT 0;"
+		if _, err := s.db.ExecContext(ctx, q); err != nil {
+			return fmt.Errorf("error adding headliners: %w", err)
+		}
+		log.Printf("added headliners to event line-ups")
 	}
 	return nil
 }

@@ -18,15 +18,20 @@
   <span class="row-body">
     <span class="row-title">{{eventTitle .}}</span>
     {{with .Venue}}<span class="row-sub">📍 {{.Name}}, {{.City}}</span>{{end}}
-    {{with .Bands}}<span class="row-bands">{{bandNames .}}</span>{{end}}
+    {{with .Bands}}<span class="row-bands">{{template "bandNames" .}}</span>{{end}}
   </span>
 </a></li>
 {{end}}
+
+{{/* bandNames lists an event's bands in playing order, headliners in bold. */}}
+{{define "bandNames"}}{{range $i, $b := .}}{{if $i}} · {{end}}{{if .Headliner}}<strong>{{.Name}}</strong>{{else}}{{.Name}}{{end}}{{end}}{{end}}
 
 {{define "bandRow"}}
 <li class="band-row">
   <span class="grip">♪</span>
   <input type="text" name="band" value="{{.Name}}" list="band-names" placeholder="Band name" autocomplete="off" {{if not .Name}}autofocus{{end}}>
+  {{/* app.js keeps the value in step with the band name */}}
+  <label class="headliner-check" title="Headliner"><input type="checkbox" name="headliner" value="{{.Name}}" aria-label="Headliner"{{if .Headliner}} checked{{end}}><span aria-hidden="true">★</span></label>
   <button type="button" class="icon-btn" data-move="up" aria-label="Move up">▲</button>
   <button type="button" class="icon-btn" data-move="down" aria-label="Move down">▼</button>
   <button type="button" class="icon-btn danger" data-move="remove" aria-label="Remove">✕</button>
