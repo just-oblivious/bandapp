@@ -7,7 +7,7 @@ Docker.
 The release version is set in the `VERSION` file and embedded in the binary
 at build time (`-ldflags "-X main.version=..."`). Builds without these flags,
 such as `go run`, report `dev`. Override the version for a single build with
-`make VERSION=1.29.1 ...`.
+`make VERSION=1.30.1 ...`.
 
 | Command                    | Output                                         |
 |----------------------------|------------------------------------------------|
@@ -36,7 +36,7 @@ container. Apple `container` is used by default; use Docker with
    examples in the README and in this file.
 2. Commit as `chore: release <version>`.
 3. Tag the commit as `v<version>` and push it, e.g.
-   `git tag v1.30 && git push origin main v1.30`.
+   `git tag v1.31 && git push origin main v1.31`.
 4. The [release workflow](../.github/workflows/release.yml) then runs the
    tests, builds the linux binaries and Debian packages for amd64 and arm64,
    and publishes them with a `SHA256SUMS` file as a GitHub release. It fails
