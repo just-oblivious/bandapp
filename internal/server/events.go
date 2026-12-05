@@ -21,6 +21,9 @@ type eventListData struct {
 	Q        string
 	Upcoming []monthGroup
 	Past     []monthGroup
+	// The number of events in Upcoming and Past, which a search narrows down.
+	UpcomingCount int
+	PastCount     int
 }
 
 // groupByMonth groups events, in chronological order, by the month of their date.
@@ -47,7 +50,10 @@ func (s *server) listEvents(w http.ResponseWriter, r *http.Request) {
 	}
 
 	upcoming, past := splitByDate(events)
-	data := eventListData{Q: q, Upcoming: groupByMonth(upcoming), Past: groupByMonth(past)}
+	data := eventListData{
+		Q: q, Upcoming: groupByMonth(upcoming), Past: groupByMonth(past),
+		UpcomingCount: len(upcoming), PastCount: len(past),
+	}
 	s.render(w, r, http.StatusOK, "events", page{Tab: "events", Title: "Events", Data: data})
 }
 

@@ -7,13 +7,13 @@
 <div id="list">
   {{if and (not .Upcoming) (not .Past)}}<p class="empty">{{if .Q}}Nothing matches “{{.Q}}”.{{else}}No gigs yet. Time to go out! 🤘{{end}}</p>{{end}}
   {{with .Past}}
-  <h2 class="divider past">Been there</h2>
+  <h2 class="divider past">Been there {{$.PastCount}}×</h2>
   {{template "months" .}}
   {{end}}
   {{/* app.js scrolls here when the list opens */}}
   {{if .Past}}<div id="now" class="now-marker"></div>{{end}}
   {{with .Upcoming}}
-  <h2 class="divider upcoming">Upcoming</h2>
+  <h2 class="divider upcoming">{{$.UpcomingCount}} upcoming</h2>
   {{template "months" .}}
   {{end}}
 </div>
