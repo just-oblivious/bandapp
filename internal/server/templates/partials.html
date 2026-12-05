@@ -3,10 +3,20 @@
 {{define "venueLogo"}}{{if .LogoVersion}}<img class="logo" src="/venues/{{.ID}}/logo?v={{.LogoVersion}}" alt="" loading="lazy">{{else}}<span class="logo placeholder" style="--hue: {{hue .Name}}">{{initial .Name}}</span>{{end}}{{end}}
 
 {{define "search"}}
+{{/* Countries, when given, adds a country filter (choices: country) next
+   to the search box, with Country the chosen code. */}}
 <div class="search-bar">
 <input class="search" type="search" name="q" value="{{.Q}}" placeholder="{{.Placeholder}}" autocomplete="off"
   hx-get="{{.URL}}" hx-trigger="input changed delay:250ms, search" hx-target="#list" hx-select="#list" hx-swap="outerHTML"
-  hx-replace-url="true">
+  hx-replace-url="true"{{if .Countries}} hx-include="next [name='country']"{{end}}>
+{{with .Countries}}
+<select class="country-filter" name="country" aria-label="Country"
+  hx-get="{{$.URL}}" hx-trigger="change" hx-target="#list" hx-select="#list" hx-swap="outerHTML"
+  hx-replace-url="true" hx-include="previous [name='q']">
+  <option value="">All countries</option>
+  {{range .}}<option value="{{.Code}}"{{if eq .Code $.Country}} selected{{end}}>{{.Name}}</option>{{end}}
+</select>
+{{end}}
 </div>
 {{end}}
 

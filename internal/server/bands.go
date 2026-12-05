@@ -5,6 +5,7 @@ import (
 	"bandapp/internal/store"
 	"fmt"
 	"net/http"
+	"slices"
 	"unicode"
 	"unicode/utf8"
 )
@@ -16,31 +17,12 @@ type letterGroup struct {
 
 type bandListData struct {
 	Q       string
+	Country string // the country filter's code, or empty for all countries
 	Letters []letterGroup
-	Shown   int // bands in the list, which a search narrows down
+	Shown   int // bands in the list, which a search or country filter narrows down
 	Total   int // all bands
-	// Countries counts the listed bands per country, most bands first.
-	Countries []countryCount
-}
-
-type countryCount struct {
-	country
-	Bands int
-}
-
-// countByCountry counts bands per country, ordered from most to fewest bands.
-// Bands without a country are left out.
-func countByCountry(bands []models.BandView) []countryCount {
-	counts := make(map[string]int)
-	for _, b := range bands {
-		counts[b.Country]++
-	}
-	used, _ := splitCountries(counts)
-	result := make([]countryCount, len(used))
-	for i, c := range used {
-		result[i] = countryCount{country: c, Bands: counts[c.Code]}
-	}
-	return result
+	// Countries are the filter's choices: the countries with bands, most bands first.
+	Countries []country
 }
 
 // groupByLetter groups bands, sorted by name, under the upper-case first letter
@@ -68,6 +50,7 @@ func groupByLetter(bands []models.BandView) []letterGroup {
 
 func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 	q := formValue(r, "q")
+	land := formValue(r, "country")
 	bands, err := s.store.ListBands(r.Context(), q)
 	if err != nil {
 		s.fail(w, r, err)
@@ -82,9 +65,21 @@ func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	counts, err := s.store.CountBandsByCountry(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	if land != "" {
+		bands = slices.DeleteFunc(bands, func(b models.BandView) bool { return b.Country != land })
+	}
+
+	countries, _ := splitCountries(counts)
+
 	data := bandListData{
-		Q: q, Letters: groupByLetter(bands), Shown: len(bands), Total: total,
-		Countries: countByCountry(bands),
+		Q: q, Country: land, Letters: groupByLetter(bands), Shown: len(bands), Total: total,
+		Countries: countries,
 	}
 	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: data})
 }

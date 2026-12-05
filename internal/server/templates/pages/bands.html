@@ -3,9 +3,9 @@
   <h1>Bands</h1>
   <a class="fab" href="/bands/new" aria-label="New band">＋</a>
 </header>
-{{template "search" dict "URL" "/bands" "Q" .Q "Placeholder" "Search bands…"}}
+{{template "search" dict "URL" "/bands" "Q" .Q "Placeholder" "Search bands…" "Countries" .Countries "Country" .Country}}
 <div id="list">
-  {{if .Shown}}<p class="list-count">{{if .Q}}{{.Shown}} of {{.Total}}{{else}}{{.Total}}{{end}} band{{if ne .Total 1}}s{{end}}</p>{{end}}
+  {{if .Shown}}<p class="list-count">{{if or .Q .Country}}{{.Shown}} of {{.Total}}{{else}}{{.Total}}{{end}} band{{if ne .Total 1}}s{{end}}</p>{{end}}
   {{range .Letters}}
   <h2 class="divider letter">{{.Letter}}</h2>
   <ul class="list">
@@ -19,14 +19,6 @@
     </a></li>
     {{end}}
   </ul>
-  {{else}}<p class="empty">{{if .Q}}No band matches “{{.Q}}”.{{else}}No bands yet.{{end}}</p>{{end}}
-  {{with .Countries}}
-  <h2 class="divider">Countries</h2>
-  <ul class="list country-counts">
-    {{range .}}
-    <li><span aria-hidden="true">{{flag .Code}}</span><span class="country-name">{{.Name}}</span><span class="country-bands">{{.Bands}} band{{if ne .Bands 1}}s{{end}}</span></li>
-    {{end}}
-  </ul>
-  {{end}}
+  {{else}}<p class="empty">{{if .Q}}No band matches “{{.Q}}”{{with .Country}} in {{countryName .}}{{end}}.{{else if .Country}}No bands from {{countryName .Country}}.{{else}}No bands yet.{{end}}</p>{{end}}
 </div>
 {{end}}

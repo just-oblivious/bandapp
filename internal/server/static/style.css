@@ -225,7 +225,18 @@ a.fab:any-link { color: #1a0b14; }
 
 .search-bar .search { margin: 0; }
 
-.search:focus, input:focus, textarea:focus {
+/* A filter next to the search box, e.g. the band list's country. */
+.search-bar:has(.country-filter) { display: flex; gap: 8px; }
+.search-bar .country-filter {
+    flex: 0 0 45%;
+    min-height: 0;
+    padding-right: 30px;
+    background-position: right 18px center, right 12px center;
+    border-radius: 999px;
+    text-overflow: ellipsis;
+}
+
+.search:focus, input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: var(--pink);
     box-shadow: 0 0 0 3px rgba(255, 61, 154, 0.25);
@@ -366,19 +377,6 @@ a.row:any-link { color: var(--text); }
 }
 
 /* Number of records above a list, e.g. "42 bands" or "3 of 42 bands". */
-/* Bands per country, below the band list. */
-.country-counts {
-    gap: 0;
-    padding: 4px 14px;
-    border-radius: var(--radius);
-    background: var(--card);
-}
-
-.country-counts li { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
-.country-counts li + li { border-top: 1px solid var(--line); }
-.country-name { flex: 1; min-width: 0; }
-.country-bands { color: var(--muted); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
-
 .list-count {
     margin: 10px 4px 0;
     font-size: 0.8rem;
