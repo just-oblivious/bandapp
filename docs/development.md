@@ -24,7 +24,7 @@ Dockerfile              container image
 .golangci.yml           linter configuration
 VERSION                 release version
 AGENTS.md               instructions for AI coding agents (CLAUDE.md imports it)
-docs/                   development, build and API documentation
+docs/                   feature, deployment, backup, dev, build, API, agent docs
 ```
 
 ## Running locally

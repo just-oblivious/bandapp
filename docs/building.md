@@ -33,7 +33,7 @@ container. Apple `container` is used by default; use Docker with
 ## Releasing
 
 1. Set the new version in `VERSION`, and update the version shown in the
-   examples in the README and in this file.
+   examples in the README, [deployment.md](deployment.md) and this file.
 2. Commit as `chore: release <version>`.
 3. Tag the commit as `v<version>` and push it, e.g.
    `git tag v1.32 && git push origin main v1.32`.
@@ -42,7 +42,7 @@ container. Apple `container` is used by default; use Docker with
    and publishes them with a `SHA256SUMS` file as a GitHub release. It fails
    if the tag doesn't match `VERSION`.
 5. Install the package on the server as described under
-   [Deployment](../README.md#deployment).
+   [Deployment](deployment.md).
 
 Without GitHub, build the package locally with `make deb` instead.
 
