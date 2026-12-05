@@ -44,7 +44,7 @@ the new date for rescheduled ones.
 - Check what exists first (`/venues`, `/bands`, `/events?q=<date>`).
 - Create venues before events. Bands are created by the events that name them.
 - Events have no unique key, so skip a date that already has the event.
-- Start times are required, in the Europe/Amsterdam time zone.
+- Start times are required, in the server's local time zone.
 
 ### 4. Fill in details
 

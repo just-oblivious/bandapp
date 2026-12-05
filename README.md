@@ -43,8 +43,10 @@ none are marked), located at its venue, with the line-up, the event note and
 the venue note in the description. Calendar apps that can't send credentials
 need the reverse proxy to let this path through.
 
-Start times are in the Europe/Amsterdam time zone. Upgrading from 1.17 or
-earlier gives existing events a start time of 20:00.
+Start times are in the server's local time zone, which the server logs at
+startup; see [Deployment](docs/deployment.md#time-zone) to set it. The feed
+gives times in UTC, and calendar apps show them in the viewer's own time zone.
+Upgrading from 1.17 or earlier gives existing events a start time of 20:00.
 
 ## Documentation
 

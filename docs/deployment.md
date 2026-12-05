@@ -63,6 +63,24 @@ With Docker, use `make image CONTAINER=docker`. A named volume
 (`-v bandapp-data:/data`) works there because Docker copies the image's
 `/data` ownership into a new volume.
 
+## Time zone
+
+Event start times are entered and stored without a time zone, and are read in
+the server's local time zone, for example to put them in the
+[calendar feed](../README.md#calendar-feed) (in UTC). The zone is read at
+startup and logged, e.g. `using time zone Europe/Amsterdam (CET +01:00)`.
+
+- **Debian package:** the service uses the system time zone. Set it with
+  `sudo timedatectl set-timezone Europe/Amsterdam`, then
+  `sudo systemctl restart bandapp`.
+- **Container image:** the image has no time zone of its own and runs in UTC,
+  so set one with `TZ`, e.g. `container run -e TZ=Europe/Amsterdam …`. The
+  binary includes the time zone database, so any zone name works.
+- **Standalone binary:** uses the system time zone, or `TZ` when it is set.
+
+Changing the time zone shifts every event's time in the feed, since the stored
+times stay the same.
+
 ## Standalone binary
 
 Copy `bin/bandapp-linux-<arch>` to the server and run it under any process
