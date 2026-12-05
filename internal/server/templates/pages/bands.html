@@ -13,6 +13,7 @@
     <li><a class="row" href="/bands/{{.ID}}">
       {{template "bandLogo" .}}
       <span class="row-body"><span class="row-title">{{.Name}}</span></span>
+      {{with .Country}}{{template "countryFlag" .}}{{end}}
       {{if gt .EventCount 1}}<span class="count" title="Played at {{.EventCount}} gigs">{{.EventCount}}×</span>{{else if eq .EventCount 0}}<span class="count none" title="Not on any gig yet">No gigs</span>{{end}}
       <span class="chev">›</span>
     </a></li>

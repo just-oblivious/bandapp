@@ -41,15 +41,18 @@ var funcs = template.FuncMap{
 		}
 		return *s
 	},
-	"fmtDate":    func(s string) string { return formatDate(s, "Mon 2 Jan 2006") },
-	"day":        func(s string) string { return formatDate(s, "2") },
-	"month":      func(s string) string { return formatDate(s, "Jan") },
-	"year":       func(s string) string { return formatDate(s, "2006") },
-	"weekday":    func(s string) string { return formatDate(s, "Mon") },
-	"isToday":    func(s string) bool { return s == time.Now().Format(dateLayout) },
-	"eventTitle": eventTitle,
-	"domain":     domain,
-	"markdown":   renderMarkdown,
+	"fmtDate":     func(s string) string { return formatDate(s, "Mon 2 Jan 2006") },
+	"day":         func(s string) string { return formatDate(s, "2") },
+	"month":       func(s string) string { return formatDate(s, "Jan") },
+	"year":        func(s string) string { return formatDate(s, "2006") },
+	"weekday":     func(s string) string { return formatDate(s, "Mon") },
+	"isToday":     func(s string) bool { return s == time.Now().Format(dateLayout) },
+	"eventTitle":  eventTitle,
+	"domain":      domain,
+	"countries":   func() []country { return countries },
+	"countryName": countryName,
+	"flag":        flagEmoji,
+	"markdown":    renderMarkdown,
 	// logoURL returns the versioned URL of a logo, or "" when there is no logo.
 	"logoURL": func(kind string, id int64, version string) string {
 		if version == "" {

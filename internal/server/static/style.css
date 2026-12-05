@@ -292,6 +292,7 @@ a.row:any-link { color: var(--text); }
 }
 
 .chev { color: var(--muted); font-size: 1.4rem; }
+.row > .flag { flex: none; font-size: 1.3rem; }
 
 .divider {
     display: flex;
@@ -625,7 +626,7 @@ img.hero-logo.on-light {
 
 .format-help span { white-space: nowrap; }
 
-input[type="text"], input[type="date"], input[type="time"], textarea {
+input[type="text"], input[type="date"], input[type="time"], select, textarea {
     width: 100%;
     min-width: 0;
     font: inherit;
@@ -639,7 +640,18 @@ input[type="text"], input[type="date"], input[type="time"], textarea {
     appearance: none;
 }
 
-input[type="date"], input[type="time"] { min-height: 48px; }
+input[type="date"], input[type="time"], select { min-height: 48px; }
+
+/* The native arrow went with the appearance reset, so draw a chevron. */
+select {
+    padding-right: 38px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: right 20px center, right 14px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+}
 
 /* Fields side by side, e.g. date and doors open. */
 .field-row {

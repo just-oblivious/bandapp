@@ -88,7 +88,8 @@ func (s *Store) init(ctx context.Context) error {
 		band_name TEXT NOT NULL UNIQUE,
 		band_logo BLOB,
 		band_note TEXT,
-		band_url TEXT
+		band_url TEXT,
+		band_country TEXT
 	);
 
 	CREATE TABLE IF NOT EXISTS event (
@@ -180,6 +181,18 @@ func (s *Store) migrate(ctx context.Context) error {
 			}
 			log.Printf("added a URL to %ss", table)
 		}
+	}
+
+	// 1.26 added an optional country to bands.
+	has, err = s.hasColumn(ctx, "band", "band_country")
+	if err != nil {
+		return err
+	}
+	if !has {
+		if _, err := s.db.ExecContext(ctx, "ALTER TABLE band ADD COLUMN band_country TEXT;"); err != nil {
+			return fmt.Errorf("error adding band country: %w", err)
+		}
+		log.Printf("added a country to bands")
 	}
 	return nil
 }

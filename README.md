@@ -10,7 +10,7 @@ they took place at.
   after its headliners and venue ("A + B at Venue"), or "Night at Venue"
   when no headliner is marked. The event list is chronological, grouped by
   month, and opens scrolled to where past gigs end and upcoming ones begin.
-- **Bands** have a name, logo, note and URL, and list the events they played at.
+- **Bands** have a name, logo, note, URL and country (shown as a flag), and list the events they played at.
   The band list shows the number of bands, is grouped by first letter, and
   shows how many gigs a band played (from 2×), or "No gigs" for bands not on
   any event yet.

@@ -5,6 +5,8 @@ type BandCreate struct {
 	Logo *[]byte
 	Note *string
 	URL  *string
+	// Country is an ISO 3166-1 alpha-2 code, such as "NL".
+	Country *string
 }
 
 // BandPatch holds the fields to change; nil fields are left untouched.
@@ -15,14 +17,17 @@ type BandPatch struct {
 	Logo *[]byte
 	Note *string
 	URL  *string
+	// Country is an ISO 3166-1 alpha-2 code.
+	Country *string
 }
 
 type BandView struct {
-	ID   int64
-	Name string
-	Logo *[]byte
-	Note *string
-	URL  *string // only set by GetBand
+	ID      int64
+	Name    string
+	Logo    *[]byte
+	Note    *string
+	URL     *string // only set by GetBand
+	Country string  // ISO 3166-1 alpha-2 code, empty when unknown
 	// LogoVersion is a fingerprint of the logo, empty when the band has no logo.
 	LogoVersion string
 	// EventCount is the number of events the band played at. Only set by ListBands.

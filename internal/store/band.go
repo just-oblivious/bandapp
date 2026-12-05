@@ -16,6 +16,7 @@ func (s *Store) CreateBand(ctx context.Context, band *models.BandCreate) (int64,
 	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
 	b.AddString("band_url", band.URL)
+	b.AddString("band_country", band.Country)
 
 	q, args := b.InsertSQL("band")
 
@@ -35,6 +36,7 @@ func (s *Store) UpdateBand(ctx context.Context, band *models.BandPatch) error {
 	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
 	b.AddString("band_url", band.URL)
+	b.AddString("band_country", band.Country)
 
 	if len(b.cols) == 0 {
 		return nil
@@ -67,7 +69,7 @@ func (s *Store) DeleteBand(ctx context.Context, id int64) error {
 // Logos are not loaded, only their version.
 func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView, error) {
 	q := `
-	SELECT band_id, band_name, coalesce(logo_version(band_logo), ''),
+	SELECT band_id, band_name, coalesce(band_country, ''), coalesce(logo_version(band_logo), ''),
 		(SELECT count(*) FROM band_event AS be WHERE be.band_id = band.band_id)
 	FROM band
 	WHERE ? = '' OR band_name LIKE ? ESCAPE '\'
@@ -83,7 +85,7 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 
 	for rows.Next() {
 		var b models.BandView
-		if err := rows.Scan(&b.ID, &b.Name, &b.LogoVersion, &b.EventCount); err != nil {
+		if err := rows.Scan(&b.ID, &b.Name, &b.Country, &b.LogoVersion, &b.EventCount); err != nil {
 			return nil, fmt.Errorf("error listing bands: %w", err)
 		}
 		bands = append(bands, b)
@@ -98,12 +100,12 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 
 // GetBand gets a band by ID. The logo itself is not loaded, only its version.
 func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) {
-	q := "SELECT band_id, band_name, band_note, band_url, coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
+	q := "SELECT band_id, band_name, band_note, band_url, coalesce(band_country, ''), coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
 	row := s.db.QueryRowContext(ctx, q, id)
 
 	var b models.BandView
 
-	if err := row.Scan(&b.ID, &b.Name, &b.Note, &b.URL, &b.LogoVersion); err != nil {
+	if err := row.Scan(&b.ID, &b.Name, &b.Note, &b.URL, &b.Country, &b.LogoVersion); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return b, fmt.Errorf("band %d: %w", id, ErrNotFound)
 		}
@@ -140,7 +142,7 @@ func (s *Store) FindBandIDByName(ctx context.Context, name string) (int64, error
 // ListBandsForEvent lists bands for an event (in the order they played).
 func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.BandView, error) {
 	q := `
-	SELECT b.band_id, b.band_name, b.band_note, coalesce(logo_version(b.band_logo), '')
+	SELECT b.band_id, b.band_name, b.band_note, coalesce(b.band_country, ''), coalesce(logo_version(b.band_logo), '')
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
 	WHERE be.event_id = ?
@@ -157,7 +159,7 @@ func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.
 
 	for rows.Next() {
 		var b models.BandView
-		if err := rows.Scan(&b.ID, &b.Name, &b.Note, &b.LogoVersion); err != nil {
+		if err := rows.Scan(&b.ID, &b.Name, &b.Note, &b.Country, &b.LogoVersion); err != nil {
 			return nil, fmt.Errorf("error listing bands for event %d: %w", eventID, err)
 		}
 		bands = append(bands, b)

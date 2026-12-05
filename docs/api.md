@@ -16,7 +16,7 @@ BASE=http://localhost:8080
 | Method and path        | Fields                                             |
 |------------------------|----------------------------------------------------|
 | `POST /venues`         | `name`, `city` (both required), `note`, `url`, `logo` |
-| `POST /bands`          | `name` (required), `note`, `url`, `logo`           |
+| `POST /bands`          | `name` (required), `note`, `url`, `country`, `logo` |
 | `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `venue` (required), `name`, `note`, `url`, `band` (repeatable), `headliner` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
@@ -29,6 +29,8 @@ BASE=http://localhost:8080
   running order.
 - A `url` is a web address (`http` or `https`); `https://` is added when the
   scheme is left out.
+- A band's `country` is a two-letter ISO 3166-1 code (`NL`) or its English
+  name (`Netherlands`), ignoring case.
 - Band and venue names are unique ignoring case, and are matched ignoring case.
 - Values are trimmed; empty optional fields are left unset.
 - A `note` is shown with a small markdown subset: `**bold**`, `*italic*`,
@@ -38,7 +40,7 @@ The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.
 
 An update replaces the whole record, like the edit form does: send every field
-you want to keep, because a `note`, `url`, `name`, `band` or `headliner` left out is
+you want to keep, because a `note`, `url`, `country`, `name`, `band` or `headliner` left out is
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 
@@ -50,7 +52,7 @@ or send `remove_logo=1` to remove it.
 | Status | Meaning                                                          |
 |--------|------------------------------------------------------------------|
 | `303`  | Saved. `Location` is the record, e.g. `/bands/42`                |
-| `400`  | Invalid input: missing field, bad date or time, bad URL, unknown venue, bad logo |
+| `400`  | Invalid input: missing field, bad date or time, bad URL, unknown venue or country, bad logo |
 | `404`  | No record with that ID (updates and deletes)                     |
 | `409`  | A band or venue with that name already exists                    |
 | `500`  | Server error                                                     |

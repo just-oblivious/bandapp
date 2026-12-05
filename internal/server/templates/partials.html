@@ -24,7 +24,7 @@
 {{end}}
 
 {{/* bandNames lists an event's bands in playing order, headliners in bold. */}}
-{{define "bandNames"}}{{range $i, $b := .}}{{if $i}} · {{end}}{{if .Headliner}}<strong>{{.Name}}</strong>{{else}}{{.Name}}{{end}}{{end}}{{end}}
+{{define "bandNames"}}{{range $i, $b := .}}{{if $i}} · {{end}}{{if .Headliner}}<strong>{{.Name}}</strong>{{else}}{{.Name}}{{end}}{{with .Country}}&nbsp;{{template "countryFlag" .}}{{end}}{{end}}{{end}}
 
 {{define "bandRow"}}
 <li class="band-row">
@@ -66,6 +66,9 @@
 
 {{/* siteLink links to a record's URL, showing only the domain. */}}
 {{define "siteLink"}}<a class="site-link" href="{{.}}" target="_blank" rel="noopener noreferrer">🔗 {{domain .}}</a>{{end}}
+
+{{/* countryFlag shows the flag for a country code, named for hover and screen readers. */}}
+{{define "countryFlag"}}<span class="flag" role="img" aria-label="{{countryName .}}" title="{{countryName .}}">{{flag .}}</span>{{end}}
 
 {{define "formatHelp"}}
 <details class="format-help">

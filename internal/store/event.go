@@ -226,7 +226,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 
 	//nolint:gosec // G202: same constant from clause as above.
 	bq := `
-	SELECT be.event_id, b.band_id, b.band_name, coalesce(logo_version(b.band_logo), ''), be.headliner
+	SELECT be.event_id, b.band_id, b.band_name, coalesce(b.band_country, ''), coalesce(logo_version(b.band_logo), ''), be.headliner
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
 	WHERE be.event_id IN (SELECT e.event_id ` + from + `)
@@ -241,7 +241,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 	for brows.Next() {
 		var eid int64
 		var b models.BandView
-		if err := brows.Scan(&eid, &b.ID, &b.Name, &b.LogoVersion, &b.Headliner); err != nil {
+		if err := brows.Scan(&eid, &b.ID, &b.Name, &b.Country, &b.LogoVersion, &b.Headliner); err != nil {
 			return nil, fmt.Errorf("error listing bands for events: %w", err)
 		}
 		if i, ok := index[eid]; ok {
