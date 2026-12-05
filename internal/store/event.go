@@ -15,6 +15,7 @@ func (s *Store) CreateEvent(ctx context.Context, event *models.EventCreate) (int
 	b.AddString("event_time", &event.Time)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
+	b.AddString("event_url", event.URL)
 	b.AddRef("venue_id", event.VenueID)
 
 	q, args := b.InsertSQL("event")
@@ -54,6 +55,7 @@ func (s *Store) UpdateEvent(ctx context.Context, event *models.EventPatch) error
 	b.AddString("event_time", event.Time)
 	b.AddString("event_name", event.Name)
 	b.AddString("event_note", event.Note)
+	b.AddString("event_url", event.URL)
 	b.AddRef("venue_id", event.VenueID)
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -182,7 +184,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 
 	//nolint:gosec // G202: where is a constant fragment from this package; values go in as args.
 	q := `
-	SELECT e.event_id, e.event_date, e.event_time, e.event_name, e.event_note,
+	SELECT e.event_id, e.event_date, e.event_time, e.event_name, e.event_note, e.event_url,
 		v.venue_id, v.venue_name, v.venue_city, coalesce(logo_version(v.venue_logo), '')
 	` + from + `
 	ORDER BY e.event_date DESC, e.event_time DESC, e.event_id DESC;`
@@ -202,7 +204,7 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 		var vname, vcity sql.NullString
 		var vlogo string
 
-		if err := rows.Scan(&e.ID, &e.Date, &e.Time, &e.Name, &e.Note, &vid, &vname, &vcity, &vlogo); err != nil {
+		if err := rows.Scan(&e.ID, &e.Date, &e.Time, &e.Name, &e.Note, &e.URL, &vid, &vname, &vcity, &vlogo); err != nil {
 			return nil, fmt.Errorf("error listing events: %w", err)
 		}
 

@@ -5,20 +5,24 @@ the concerts and festivals you visited, the bands that played, and the venues
 they took place at.
 
 - **Events** are single-day: a date and the time doors open, an optional
-  name and note, a venue, and the bands that played in running order. The
+  name, note and URL, a venue, and the bands that played in running order. The
   time is shown on the event page only. The event list is chronological,
   grouped by month, and opens scrolled to where past gigs end and upcoming
   ones begin.
-- **Bands** have a name, logo and note, and list the events they played at.
+- **Bands** have a name, logo, note and URL, and list the events they played at.
   The band list shows the number of bands, is grouped by first letter, and
   shows how many gigs a band played (from 2×), or "No gigs" for bands not on
   any event yet.
-- **Venues** have a name, city, logo and note, are grouped by city, and list
+- **Venues** have a name, city, logo, note and URL, are grouped by city, and list
   the events held there.
 
 Band and venue names are unique ignoring case. A database from an older
 version that already holds names differing only in case keeps working; the
 server logs a warning at startup until those duplicates are renamed.
+
+URLs are optional; an address typed without `https://` gets it added. The
+detail page links to it, showing just the domain (`coolband.com` for
+`https://coolband.com/tour/dates`).
 
 Every list has a search box, and every record can be created, edited and
 deleted. Notes support a small markdown subset: `**bold**`, `*italic*`,

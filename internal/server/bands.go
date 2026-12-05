@@ -131,7 +131,13 @@ func (s *server) createBand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := s.store.CreateBand(r.Context(), &models.BandCreate{Name: name, Logo: logo, Note: optional(r, "note")})
+	link, err := formURL(r, "url")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	id, err := s.store.CreateBand(r.Context(), &models.BandCreate{Name: name, Logo: logo, Note: optional(r, "note"), URL: nilIfEmpty(link)})
 	if err != nil {
 		err = duplicateName(err, "band", name)
 		s.fail(w, r, err)
@@ -165,7 +171,13 @@ func (s *server) updateBand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	patch := models.BandPatch{ID: id, Name: &name, Logo: logo, Note: ptr(formValue(r, "note"))}
+	link, err := formURL(r, "url")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	patch := models.BandPatch{ID: id, Name: &name, Logo: logo, Note: ptr(formValue(r, "note")), URL: &link}
 	if err := s.store.UpdateBand(r.Context(), &patch); err != nil {
 		err = duplicateName(err, "band", name)
 		s.fail(w, r, err)

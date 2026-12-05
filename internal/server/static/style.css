@@ -444,6 +444,10 @@ img.hero-logo.on-light {
 
 .hero p { margin: 0; }
 
+/* A record's website, shown as its domain. */
+.site-link { display: inline-block; padding: 4px 0; overflow-wrap: anywhere; }
+.ticket-link { margin: 8px 0 0; text-align: center; }
+
 /* ---------- date badge (ticket stub) ---------- */
 
 .date-badge {

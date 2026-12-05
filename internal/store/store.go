@@ -79,14 +79,16 @@ func (s *Store) init(ctx context.Context) error {
 		venue_name TEXT NOT NULL UNIQUE,
 		venue_city TEXT NOT NULL,
 		venue_logo BLOB,
-		venue_note TEXT
+		venue_note TEXT,
+		venue_url TEXT
 	);
 
 	CREATE TABLE IF NOT EXISTS band (
 		band_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		band_name TEXT NOT NULL UNIQUE,
 		band_logo BLOB,
-		band_note TEXT
+		band_note TEXT,
+		band_url TEXT
 	);
 
 	CREATE TABLE IF NOT EXISTS event (
@@ -95,6 +97,7 @@ func (s *Store) init(ctx context.Context) error {
 		event_time TEXT NOT NULL DEFAULT '20:00',
 		event_name TEXT,
 		event_note TEXT,
+		event_url TEXT,
 		venue_id INTEGER REFERENCES venue(venue_id) ON DELETE RESTRICT
 		);
 
@@ -161,6 +164,22 @@ func (s *Store) migrate(ctx context.Context) error {
 			return fmt.Errorf("error adding headliners: %w", err)
 		}
 		log.Printf("added headliners to event line-ups")
+	}
+
+	// 1.24 added an optional URL to events, bands and venues.
+	for _, table := range []string{"event", "band", "venue"} {
+		col := table + "_url"
+		has, err = s.hasColumn(ctx, table, col)
+		if err != nil {
+			return err
+		}
+		if !has {
+			q := fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s TEXT;", table, col)
+			if _, err := s.db.ExecContext(ctx, q); err != nil {
+				return fmt.Errorf("error adding %s URL: %w", table, err)
+			}
+			log.Printf("added a URL to %ss", table)
+		}
 	}
 	return nil
 }

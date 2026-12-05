@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 )
@@ -57,6 +58,28 @@ func optional(r *http.Request, name string) *string {
 		return nil
 	}
 	return &v
+}
+
+// formURL returns the optional web address in the form value, or "" when it is
+// empty. An address typed without a scheme, like "coolband.com", gets https.
+func formURL(r *http.Request, name string) (string, error) {
+	v := formValue(r, name)
+	if v == "" {
+		return "", nil
+	}
+	if !strings.Contains(v, "://") {
+		v = "https://" + v
+	}
+	u, err := url.Parse(v)
+	if err != nil {
+		return "", badRequest("invalid URL %q: %w", v, err)
+	}
+	// User info is refused: it is never needed, and catches addresses like
+	// "mailto:someone@example.com".
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return "", badRequest("invalid URL %q: expected a web address like https://example.com", v)
+	}
+	return u.String(), nil
 }
 
 // ptr returns a pointer to v.

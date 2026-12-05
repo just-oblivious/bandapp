@@ -16,6 +16,7 @@ func (s *Store) CreateVenue(ctx context.Context, venue *models.VenueCreate) (int
 	b.AddString("venue_city", &venue.City)
 	b.AddBytes("venue_logo", venue.Logo)
 	b.AddString("venue_note", venue.Note)
+	b.AddString("venue_url", venue.URL)
 
 	q, args := b.InsertSQL("venue")
 
@@ -35,6 +36,7 @@ func (s *Store) UpdateVenue(ctx context.Context, venue *models.VenuePatch) error
 	b.AddString("venue_city", venue.City)
 	b.AddBytes("venue_logo", venue.Logo)
 	b.AddString("venue_note", venue.Note)
+	b.AddString("venue_url", venue.URL)
 
 	if len(b.cols) == 0 {
 		return nil
@@ -67,7 +69,7 @@ func (s *Store) DeleteVenue(ctx context.Context, id int64) error {
 // venue name and city. Logos are not loaded, only their version.
 func (s *Store) ListVenues(ctx context.Context, query string) ([]models.VenueView, error) {
 	q := `
-	SELECT venue_id, venue_name, venue_city, venue_note, coalesce(logo_version(venue_logo), '')
+	SELECT venue_id, venue_name, venue_city, venue_note, venue_url, coalesce(logo_version(venue_logo), '')
 	FROM venue
 	WHERE ? = '' OR venue_name LIKE ? ESCAPE '\' OR venue_city LIKE ? ESCAPE '\'
 	ORDER BY venue_city COLLATE NOCASE, venue_name COLLATE NOCASE;
@@ -83,7 +85,7 @@ func (s *Store) ListVenues(ctx context.Context, query string) ([]models.VenueVie
 
 	for rows.Next() {
 		var v models.VenueView
-		if err := rows.Scan(&v.ID, &v.Name, &v.City, &v.Note, &v.LogoVersion); err != nil {
+		if err := rows.Scan(&v.ID, &v.Name, &v.City, &v.Note, &v.URL, &v.LogoVersion); err != nil {
 			return nil, fmt.Errorf("error listing venues: %w", err)
 		}
 		venues = append(venues, v)
@@ -98,12 +100,12 @@ func (s *Store) ListVenues(ctx context.Context, query string) ([]models.VenueVie
 
 // GetVenue gets a venue by ID. The logo itself is not loaded, only its version.
 func (s *Store) GetVenue(ctx context.Context, id int64) (models.VenueView, error) {
-	q := "SELECT venue_id, venue_name, venue_city, venue_note, coalesce(logo_version(venue_logo), '') FROM venue WHERE venue_id = ?;"
+	q := "SELECT venue_id, venue_name, venue_city, venue_note, venue_url, coalesce(logo_version(venue_logo), '') FROM venue WHERE venue_id = ?;"
 	row := s.db.QueryRowContext(ctx, q, id)
 
 	var v models.VenueView
 
-	if err := row.Scan(&v.ID, &v.Name, &v.City, &v.Note, &v.LogoVersion); err != nil {
+	if err := row.Scan(&v.ID, &v.Name, &v.City, &v.Note, &v.URL, &v.LogoVersion); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return v, fmt.Errorf("venue %d: %w", id, ErrNotFound)
 		}

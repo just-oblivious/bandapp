@@ -8,6 +8,7 @@
   {{if .LogoVersion}}<img class="hero-logo" src="/venues/{{.ID}}/logo?v={{.LogoVersion}}" alt="{{.Name}} logo">{{else}}<span class="hero-logo placeholder" style="--hue: {{hue .Name}}">{{initial .Name}}</span>{{end}}
   <h1>{{.Name}}</h1>
   <p class="muted">📍 {{.City}}</p>
+  {{with deref .URL}}<p>{{template "siteLink" .}}</p>{{end}}
 </section>
 {{with deref .Note}}<div class="note">{{markdown .}}</div>{{end}}
 {{end}}

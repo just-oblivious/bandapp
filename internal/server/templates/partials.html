@@ -59,6 +59,14 @@
 </div>
 {{end}}
 
+{{define "urlField"}}
+{{/* A text input, as type="url" would refuse addresses without https:// */}}
+<label class="field"><span>URL</span><input type="text" name="url" value="{{.}}" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="https://…"></label>
+{{end}}
+
+{{/* siteLink links to a record's URL, showing only the domain. */}}
+{{define "siteLink"}}<a class="site-link" href="{{.}}" target="_blank" rel="noopener noreferrer">🔗 {{domain .}}</a>{{end}}
+
 {{define "formatHelp"}}
 <details class="format-help">
   <summary>Formatting help</summary>

@@ -5,6 +5,7 @@ type VenueCreate struct {
 	City string
 	Logo *[]byte
 	Note *string
+	URL  *string
 }
 
 // VenuePatch holds the fields to change; nil fields are left untouched.
@@ -15,6 +16,7 @@ type VenuePatch struct {
 	City *string
 	Logo *[]byte
 	Note *string
+	URL  *string
 }
 
 type VenueView struct {
@@ -23,6 +25,7 @@ type VenueView struct {
 	City string
 	Logo *[]byte
 	Note *string
+	URL  *string // not set for an event's venue
 	// LogoVersion is a fingerprint of the logo, empty when the venue has no logo.
 	LogoVersion string
 }

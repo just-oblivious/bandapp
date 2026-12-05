@@ -10,6 +10,7 @@
     <p class="muted">{{fmtDate .Date}} · {{.Time}}</p>
   </div>
 </section>
+{{with deref .URL}}<p class="ticket-link">{{template "siteLink" .}}</p>{{end}}
 
 {{with .Venue}}
 <h2 class="section">Venue</h2>

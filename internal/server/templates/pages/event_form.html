@@ -16,6 +16,8 @@
   </label>
   <datalist id="venue-names">{{range .VenueNames}}<option value="{{.}}">{{end}}</datalist>
 
+  {{template "urlField" (deref .Event.URL)}}
+
   <fieldset class="field">
     <legend>Line-up <small class="muted">(in playing order, ★ marks a headliner, new bands are created automatically)</small></legend>
     <ol id="band-rows" class="band-rows">

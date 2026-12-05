@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 	"unicode"
@@ -47,6 +48,7 @@ var funcs = template.FuncMap{
 	"weekday":    func(s string) string { return formatDate(s, "Mon") },
 	"isToday":    func(s string) bool { return s == time.Now().Format(dateLayout) },
 	"eventTitle": eventTitle,
+	"domain":     domain,
 	"markdown":   renderMarkdown,
 	// logoURL returns the versioned URL of a logo, or "" when there is no logo.
 	"logoURL": func(kind string, id int64, version string) string {
@@ -97,6 +99,16 @@ func eventTitle(e models.EventView) string {
 		return "Night at " + e.Venue.Name
 	}
 	return "Untitled gig"
+}
+
+// domain returns the host of a URL without a leading "www.", used as the text
+// of a link to it. A value without a host is returned as is.
+func domain(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || u.Hostname() == "" {
+		return s
+	}
+	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 }
 
 func formatDate(s, layout string) string {

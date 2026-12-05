@@ -15,9 +15,9 @@ BASE=http://localhost:8080
 
 | Method and path        | Fields                                             |
 |------------------------|----------------------------------------------------|
-| `POST /venues`         | `name`, `city` (both required), `note`, `logo`     |
-| `POST /bands`          | `name` (required), `note`, `logo`                  |
-| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `venue`, `band` (repeatable), `headliner` (repeatable) |
+| `POST /venues`         | `name`, `city` (both required), `note`, `url`, `logo` |
+| `POST /bands`          | `name` (required), `note`, `url`, `logo`           |
+| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `url`, `venue`, `band` (repeatable), `headliner` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
   (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; any
@@ -27,6 +27,8 @@ BASE=http://localhost:8080
   created from just the name. Its `headliner` fields name the bands in the
   line-up that headline the event (any number of them); the line-up keeps its
   running order.
+- A `url` is a web address (`http` or `https`); `https://` is added when the
+  scheme is left out.
 - Band and venue names are unique ignoring case, and are matched ignoring case.
 - Values are trimmed; empty optional fields are left unset.
 - A `note` is shown with a small markdown subset: `**bold**`, `*italic*`,
@@ -36,7 +38,7 @@ The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.
 
 An update replaces the whole record, like the edit form does: send every field
-you want to keep, because a `note`, `name`, `venue`, `band` or `headliner` left out is
+you want to keep, because a `note`, `url`, `name`, `venue`, `band` or `headliner` left out is
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 
@@ -48,7 +50,7 @@ or send `remove_logo=1` to remove it.
 | Status | Meaning                                                          |
 |--------|------------------------------------------------------------------|
 | `303`  | Saved. `Location` is the record, e.g. `/bands/42`                |
-| `400`  | Invalid input: missing field, bad date or time, unknown venue, bad logo |
+| `400`  | Invalid input: missing field, bad date or time, bad URL, unknown venue, bad logo |
 | `404`  | No record with that ID (updates and deletes)                     |
 | `409`  | A band or venue with that name already exists                    |
 | `500`  | Server error                                                     |

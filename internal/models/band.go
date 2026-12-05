@@ -4,6 +4,7 @@ type BandCreate struct {
 	Name string
 	Logo *[]byte
 	Note *string
+	URL  *string
 }
 
 // BandPatch holds the fields to change; nil fields are left untouched.
@@ -13,6 +14,7 @@ type BandPatch struct {
 	Name *string
 	Logo *[]byte
 	Note *string
+	URL  *string
 }
 
 type BandView struct {
@@ -20,6 +22,7 @@ type BandView struct {
 	Name string
 	Logo *[]byte
 	Note *string
+	URL  *string // only set by GetBand
 	// LogoVersion is a fingerprint of the logo, empty when the band has no logo.
 	LogoVersion string
 	// EventCount is the number of events the band played at. Only set by ListBands.

@@ -149,6 +149,7 @@ type eventForm struct {
 	Time    string
 	Name    string
 	Note    string
+	URL     string
 	VenueID int64 // 0 means no venue
 	Bands   []models.EventBand
 }
@@ -183,7 +184,13 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 		return f, badRequest("invalid time %q: %w", start, err)
 	}
 
+	link, err := formURL(r, "url")
+	if err != nil {
+		return f, err
+	}
+
 	f.Date = date
+	f.URL = link
 	f.Time = t.Format(timeLayout)
 	f.Name = formValue(r, "name")
 	f.Note = formValue(r, "note")
@@ -259,6 +266,7 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 		Time:    f.Time,
 		Name:    nilIfEmpty(f.Name),
 		Note:    nilIfEmpty(f.Note),
+		URL:     nilIfEmpty(f.URL),
 		VenueID: &f.VenueID,
 		Bands:   &f.Bands,
 	}
@@ -291,6 +299,7 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 		Time:    &f.Time,
 		Name:    &f.Name,
 		Note:    &f.Note,
+		URL:     &f.URL,
 		VenueID: &f.VenueID,
 		Bands:   &f.Bands,
 	}

@@ -15,6 +15,7 @@ func (s *Store) CreateBand(ctx context.Context, band *models.BandCreate) (int64,
 	b.AddString("band_name", &band.Name)
 	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
+	b.AddString("band_url", band.URL)
 
 	q, args := b.InsertSQL("band")
 
@@ -33,6 +34,7 @@ func (s *Store) UpdateBand(ctx context.Context, band *models.BandPatch) error {
 	b.AddString("band_name", band.Name)
 	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
+	b.AddString("band_url", band.URL)
 
 	if len(b.cols) == 0 {
 		return nil
@@ -96,12 +98,12 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 
 // GetBand gets a band by ID. The logo itself is not loaded, only its version.
 func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) {
-	q := "SELECT band_id, band_name, band_note, coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
+	q := "SELECT band_id, band_name, band_note, band_url, coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
 	row := s.db.QueryRowContext(ctx, q, id)
 
 	var b models.BandView
 
-	if err := row.Scan(&b.ID, &b.Name, &b.Note, &b.LogoVersion); err != nil {
+	if err := row.Scan(&b.ID, &b.Name, &b.Note, &b.URL, &b.LogoVersion); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return b, fmt.Errorf("band %d: %w", id, ErrNotFound)
 		}

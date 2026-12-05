@@ -113,7 +113,13 @@ func (s *server) createVenue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	venue := models.VenueCreate{Name: name, City: city, Logo: logo, Note: optional(r, "note")}
+	link, err := formURL(r, "url")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	venue := models.VenueCreate{Name: name, City: city, Logo: logo, Note: optional(r, "note"), URL: nilIfEmpty(link)}
 	id, err := s.store.CreateVenue(r.Context(), &venue)
 	if err != nil {
 		err = duplicateName(err, "venue", name)
@@ -154,7 +160,13 @@ func (s *server) updateVenue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	patch := models.VenuePatch{ID: id, Name: &name, City: &city, Logo: logo, Note: ptr(formValue(r, "note"))}
+	link, err := formURL(r, "url")
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	patch := models.VenuePatch{ID: id, Name: &name, City: &city, Logo: logo, Note: ptr(formValue(r, "note")), URL: &link}
 	if err := s.store.UpdateVenue(r.Context(), &patch); err != nil {
 		err = duplicateName(err, "venue", name)
 		s.fail(w, r, err)

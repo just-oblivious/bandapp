@@ -5,6 +5,7 @@ type EventCreate struct {
 	Time    string // start time, "15:04" in the Europe/Amsterdam time zone
 	Name    *string
 	Note    *string
+	URL     *string
 	VenueID *int64
 	Bands   *[]EventBand
 }
@@ -17,6 +18,7 @@ type EventPatch struct {
 	Time    *string
 	Name    *string
 	Note    *string
+	URL     *string
 	VenueID *int64
 	Bands   *[]EventBand
 }
@@ -33,6 +35,7 @@ type EventView struct {
 	Time  string // start time, "15:04" in the Europe/Amsterdam time zone
 	Name  *string
 	Note  *string
+	URL   *string
 	Venue *VenueView
 	Bands []BandView
 }
