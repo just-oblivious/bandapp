@@ -90,15 +90,26 @@ var funcs = template.FuncMap{
 	},
 }
 
-// eventTitle returns the event name, with a fallback for unnamed events.
+// eventTitle returns the event name. Unnamed events are titled after their
+// headliners ("A + B at Venue"), or "Night at Venue" when none are marked.
 func eventTitle(e models.EventView) string {
 	if e.Name != nil && strings.TrimSpace(*e.Name) != "" {
 		return *e.Name
 	}
-	if e.Venue != nil {
+	// The forms require a venue, but the database column allows none.
+	if e.Venue == nil {
+		return "Untitled gig"
+	}
+	var headliners []string
+	for _, b := range e.Bands {
+		if b.Headliner {
+			headliners = append(headliners, b.Name)
+		}
+	}
+	if len(headliners) == 0 {
 		return "Night at " + e.Venue.Name
 	}
-	return "Untitled gig"
+	return strings.Join(headliners, " + ") + " at " + e.Venue.Name
 }
 
 // domain returns the host of a URL without a leading "www.", used as the text

@@ -150,7 +150,7 @@ type eventForm struct {
 	Name    string
 	Note    string
 	URL     string
-	VenueID int64 // 0 means no venue
+	VenueID int64
 	Bands   []models.EventBand
 }
 
@@ -195,15 +195,16 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	f.Name = formValue(r, "name")
 	f.Note = formValue(r, "note")
 
-	if venue := formValue(r, "venue"); venue != "" {
-		id, err := s.store.FindVenueIDByName(r.Context(), venue)
-		if errors.Is(err, store.ErrNotFound) {
-			return f, badRequest("venue %q does not exist yet, add it in the venues tab first: %w", venue, err)
-		}
-		if err != nil {
-			return f, err
-		}
-		f.VenueID = id
+	venue, err := required(r, "venue")
+	if err != nil {
+		return f, err
+	}
+	f.VenueID, err = s.store.FindVenueIDByName(r.Context(), venue)
+	if errors.Is(err, store.ErrNotFound) {
+		return f, badRequest("venue %q does not exist yet, add it in the venues tab first: %w", venue, err)
+	}
+	if err != nil {
+		return f, err
 	}
 
 	f.Bands, err = s.resolveBands(r.Context(), r.Form["band"], r.Form["headliner"])

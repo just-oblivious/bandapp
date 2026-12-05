@@ -17,7 +17,7 @@ BASE=http://localhost:8080
 |------------------------|----------------------------------------------------|
 | `POST /venues`         | `name`, `city` (both required), `note`, `url`, `logo` |
 | `POST /bands`          | `name` (required), `note`, `url`, `logo`           |
-| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `name`, `note`, `url`, `venue`, `band` (repeatable), `headliner` (repeatable) |
+| `POST /events`         | `date` (required, `YYYY-MM-DD`), `time` (required, `HH:MM`, Europe/Amsterdam), `venue` (required), `name`, `note`, `url`, `band` (repeatable), `headliner` (repeatable) |
 
 - Send fields urlencoded (`--data-urlencode`), or as multipart
   (`--form-string`, `-F`) when uploading a `logo` image (at most 8 MiB; any
@@ -38,7 +38,7 @@ The same fields update a record with `POST /venues/{id}`, `/bands/{id}` and
 `/events/{id}`, and `POST /…/{id}/delete` deletes it.
 
 An update replaces the whole record, like the edit form does: send every field
-you want to keep, because a `note`, `url`, `name`, `venue`, `band` or `headliner` left out is
+you want to keep, because a `note`, `url`, `name`, `band` or `headliner` left out is
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 

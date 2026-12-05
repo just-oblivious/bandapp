@@ -12,7 +12,7 @@
   </div>
   <label class="field"><span>Name</span><input type="text" name="name" value="{{deref .Event.Name}}" placeholder="Tour name, festival, …"></label>
   <label class="field"><span>Venue</span>
-    <input type="text" name="venue" value="{{with .Event.Venue}}{{.Name}}{{end}}" list="venue-names" placeholder="Start typing…" autocomplete="off">
+    <input type="text" name="venue" value="{{with .Event.Venue}}{{.Name}}{{end}}" list="venue-names" placeholder="Start typing…" autocomplete="off" required>
   </label>
   <datalist id="venue-names">{{range .VenueNames}}<option value="{{.}}">{{end}}</datalist>
 
