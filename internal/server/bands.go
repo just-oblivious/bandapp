@@ -93,8 +93,27 @@ func (s *server) showBand(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, "band", page{Tab: "bands", Title: band.Name, Data: bandData{Band: band, Upcoming: upcoming, Past: past}})
 }
 
+type bandFormData struct {
+	models.BandView
+	// The country choices: those with bands first, then the rest.
+	UsedCountries  []country
+	OtherCountries []country
+}
+
+func (s *server) renderBandForm(w http.ResponseWriter, r *http.Request, title string, band models.BandView) {
+	counts, err := s.store.CountBandsByCountry(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+
+	data := bandFormData{BandView: band}
+	data.UsedCountries, data.OtherCountries = splitCountries(counts)
+	s.render(w, r, http.StatusOK, "band_form", page{Tab: "bands", Title: title, Data: data})
+}
+
 func (s *server) newBand(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "band_form", page{Tab: "bands", Title: "New band", Data: models.BandView{}})
+	s.renderBandForm(w, r, "New band", models.BandView{})
 }
 
 func (s *server) editBand(w http.ResponseWriter, r *http.Request) {
@@ -110,7 +129,7 @@ func (s *server) editBand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, r, http.StatusOK, "band_form", page{Tab: "bands", Title: "Edit " + band.Name, Data: band})
+	s.renderBandForm(w, r, "Edit "+band.Name, band)
 }
 
 func (s *server) createBand(w http.ResponseWriter, r *http.Request) {

@@ -1,7 +1,9 @@
 package server
 
 import (
+	"cmp"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -262,6 +264,21 @@ var countries = []country{
 	{"YE", "Yemen"},
 	{"ZM", "Zambia"},
 	{"ZW", "Zimbabwe"},
+}
+
+// splitCountries splits the countries into those that have bands, ordered from
+// most to fewest bands, and the rest. Ties and the rest are in alphabetical order.
+func splitCountries(bands map[string]int) (used, others []country) {
+	for _, c := range countries {
+		if bands[c.Code] > 0 {
+			used = append(used, c)
+		} else {
+			others = append(others, c)
+		}
+	}
+	// Stable, so countries with as many bands stay alphabetical.
+	slices.SortStableFunc(used, func(a, b country) int { return cmp.Compare(bands[b.Code], bands[a.Code]) })
+	return used, others
 }
 
 // countryName returns the name of the country with the given code, or the code

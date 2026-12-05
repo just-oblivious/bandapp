@@ -8,7 +8,10 @@
   <label class="field"><span>Country</span>
     <select name="country">
       <option value="">Unknown</option>
-      {{range countries}}<option value="{{.Code}}"{{if eq .Code $.Country}} selected{{end}}>{{flag .Code}} {{.Name}}</option>{{end}}
+      {{/* Names only, so typing in the selector finds a country. */}}
+      {{range .UsedCountries}}<option value="{{.Code}}"{{if eq .Code $.Country}} selected{{end}}>{{.Name}}</option>{{end}}
+      {{if .UsedCountries}}<hr>{{end}}
+      {{range .OtherCountries}}<option value="{{.Code}}"{{if eq .Code $.Country}} selected{{end}}>{{.Name}}</option>{{end}}
     </select>
   </label>
   {{template "urlField" (deref .URL)}}

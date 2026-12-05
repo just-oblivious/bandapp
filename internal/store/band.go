@@ -115,7 +115,33 @@ func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) 
 	return b, nil
 }
 
-// FindBandIDByName returns the ID of the band with the given name (case-insensitive).
+// CountBandsByCountry returns the number of bands per country code, leaving out
+// bands without a country.
+func (s *Store) CountBandsByCountry(ctx context.Context) (map[string]int, error) {
+	q := "SELECT band_country, count(*) FROM band WHERE band_country <> '' GROUP BY band_country;"
+	rows, err := s.db.QueryContext(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("error counting bands per country: %w", err)
+	}
+	defer rows.Close()
+
+	counts := make(map[string]int)
+	for rows.Next() {
+		var code string
+		var n int
+		if err := rows.Scan(&code, &n); err != nil {
+			return nil, fmt.Errorf("error counting bands per country: %w", err)
+		}
+		counts[code] = n
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error counting bands per country: %w", err)
+	}
+
+	return counts, nil
+}
+
 // CountBands returns the total number of bands.
 func (s *Store) CountBands(ctx context.Context) (int, error) {
 	var n int
@@ -125,6 +151,7 @@ func (s *Store) CountBands(ctx context.Context) (int, error) {
 	return n, nil
 }
 
+// FindBandIDByName returns the ID of the band with the given name (case-insensitive).
 func (s *Store) FindBandIDByName(ctx context.Context, name string) (int64, error) {
 	row := s.db.QueryRowContext(ctx, "SELECT band_id FROM band WHERE band_name = ? COLLATE NOCASE LIMIT 1;", name)
 

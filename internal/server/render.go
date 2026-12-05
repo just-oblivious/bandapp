@@ -49,7 +49,6 @@ var funcs = template.FuncMap{
 	"isToday":     func(s string) bool { return s == time.Now().Format(dateLayout) },
 	"eventTitle":  eventTitle,
 	"domain":      domain,
-	"countries":   func() []country { return countries },
 	"countryName": countryName,
 	"flag":        flagEmoji,
 	"markdown":    renderMarkdown,
