@@ -39,3 +39,6 @@ go.work.sum
 
 # Build output
 bin/
+
+# Concert log helper scripts, logos and workflow notes
+concerts/
