@@ -1,5 +1,38 @@
 // Small UI helpers for bandapp. Everything else is htmx.
 (() => {
+  // The pages the user came through in the app, for the back links: htmx swaps
+  // the body to open a page, so document.referrer doesn't follow along. The
+  // trail starts over on a full load and after the browser's own back or
+  // forward, where it's unknown where the user ends up.
+  let trail = []; // earlier pages, the previous one last
+  let current = location.href;
+  let goingBack = false; // a back link started the history step
+  document.addEventListener("htmx:after:swap", (e) => {
+    if (e.target !== document.body || location.href === current) return;
+    trail.push(current);
+    current = location.href;
+  });
+  window.addEventListener("popstate", () => {
+    if (goingBack) trail.pop();
+    else trail = [];
+    goingBack = false;
+    current = location.href;
+  });
+
+  // A detail view's back link returns to the page the user came from, when
+  // that was another page of the app. Otherwise, such as when the page was
+  // opened directly or after saving a form, it goes to its list. Listens in the
+  // capture phase, before htmx follows the boosted link.
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("a[data-back]")) return;
+    const previous = trail.at(-1);
+    if (!previous || /\/(new|edit)$/.test(new URL(previous).pathname)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    goingBack = true;
+    history.back();
+  }, true);
+
   // Reorder / remove band rows in the event form.
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-move]");
