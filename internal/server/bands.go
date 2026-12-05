@@ -19,6 +19,28 @@ type bandListData struct {
 	Letters []letterGroup
 	Shown   int // bands in the list, which a search narrows down
 	Total   int // all bands
+	// Countries counts the listed bands per country, most bands first.
+	Countries []countryCount
+}
+
+type countryCount struct {
+	country
+	Bands int
+}
+
+// countByCountry counts bands per country, ordered from most to fewest bands.
+// Bands without a country are left out.
+func countByCountry(bands []models.BandView) []countryCount {
+	counts := make(map[string]int)
+	for _, b := range bands {
+		counts[b.Country]++
+	}
+	used, _ := splitCountries(counts)
+	result := make([]countryCount, len(used))
+	for i, c := range used {
+		result[i] = countryCount{country: c, Bands: counts[c.Code]}
+	}
+	return result
 }
 
 // groupByLetter groups bands, sorted by name, under the upper-case first letter
@@ -60,7 +82,10 @@ func (s *server) listBands(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	data := bandListData{Q: q, Letters: groupByLetter(bands), Shown: len(bands), Total: total}
+	data := bandListData{
+		Q: q, Letters: groupByLetter(bands), Shown: len(bands), Total: total,
+		Countries: countByCountry(bands),
+	}
 	s.render(w, r, http.StatusOK, "bands", page{Tab: "bands", Title: "Bands", Data: data})
 }
 

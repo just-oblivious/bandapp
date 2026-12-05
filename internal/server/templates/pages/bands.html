@@ -20,5 +20,13 @@
     {{end}}
   </ul>
   {{else}}<p class="empty">{{if .Q}}No band matches “{{.Q}}”.{{else}}No bands yet.{{end}}</p>{{end}}
+  {{with .Countries}}
+  <h2 class="divider">Countries</h2>
+  <ul class="list country-counts">
+    {{range .}}
+    <li><span aria-hidden="true">{{flag .Code}}</span><span class="country-name">{{.Name}}</span><span class="country-bands">{{.Bands}} band{{if ne .Bands 1}}s{{end}}</span></li>
+    {{end}}
+  </ul>
+  {{end}}
 </div>
 {{end}}

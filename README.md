@@ -13,7 +13,7 @@ they took place at.
 - **Bands** have a name, logo, note, URL and country (shown as a flag), and list the events they played at.
   The band list shows the number of bands, is grouped by first letter, and
   shows how many gigs a band played (from 2×), or "No gigs" for bands not on
-  any event yet.
+  any event yet. Below it, the bands are counted per country.
 - **Venues** have a name, city, logo, note and URL, are grouped by city, and list
   the events held there.
 
