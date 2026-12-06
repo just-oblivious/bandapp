@@ -73,6 +73,7 @@ func NewStore(path string) (*Store, error) {
 
 // init initializes the db schema.
 func (s *Store) init(ctx context.Context) error {
+	//nolint:gosec // G202: the logo tables come from logoTableSQL with constant names.
 	sql := `
 	CREATE TABLE IF NOT EXISTS venue (
 		venue_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -108,19 +109,7 @@ func (s *Store) init(ctx context.Context) error {
 		PRIMARY KEY (event_id, band_id),
 		FOREIGN KEY(event_id) REFERENCES event(event_id) ON DELETE CASCADE,
 		FOREIGN KEY(band_id) REFERENCES band(band_id) ON DELETE RESTRICT
-	);
-
-	CREATE TABLE IF NOT EXISTS band_logo (
-		band_id INTEGER PRIMARY KEY REFERENCES band(band_id) ON DELETE CASCADE,
-		logo_version TEXT NOT NULL,
-		logo_data BLOB NOT NULL
-	);
-
-	CREATE TABLE IF NOT EXISTS venue_logo (
-		venue_id INTEGER PRIMARY KEY REFERENCES venue(venue_id) ON DELETE CASCADE,
-		logo_version TEXT NOT NULL,
-		logo_data BLOB NOT NULL
-	);`
+	);` + logoTableSQL("band", "band_logo") + logoTableSQL("venue", "venue_logo")
 
 	if _, err := s.db.ExecContext(ctx, sql); err != nil {
 		return fmt.Errorf("error initializing database: %w", err)
@@ -206,14 +195,15 @@ func (s *Store) migrate(ctx context.Context) error {
 	}
 
 	// 1.33 moved logos to their own tables, so lists of bands and venues don't
-	// read through them. Vacuum to give back the space the moved logos took.
-	moved, err := s.moveLogos(ctx)
+	// read through them, and 1.34 added thumbnails. Vacuum to give back the space
+	// the logos took before they were copied.
+	changed, err := s.migrateLogos(ctx)
 	if err != nil {
 		return err
 	}
-	if moved {
+	if changed {
 		if _, err := s.db.ExecContext(ctx, "VACUUM;"); err != nil {
-			return fmt.Errorf("error vacuuming after moving logos: %w", err)
+			return fmt.Errorf("error vacuuming after migrating logos: %w", err)
 		}
 	}
 	return nil

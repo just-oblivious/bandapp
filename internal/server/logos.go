@@ -7,25 +7,33 @@ import (
 	"time"
 )
 
-func (s *server) bandLogo(w http.ResponseWriter, r *http.Request) {
-	s.serveLogo(w, r, s.store.GetLogoForBand)
+// bandLogo serves the logo of a band, or its thumbnail for list views when small
+// is set (the full logo when it has no thumbnail).
+func (s *server) bandLogo(small bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.serveLogo(w, r, s.store.GetLogoForBand, small)
+	}
 }
 
-func (s *server) venueLogo(w http.ResponseWriter, r *http.Request) {
-	s.serveLogo(w, r, s.store.GetLogoForVenue)
+// venueLogo serves the logo of a venue, or its thumbnail for list views when
+// small is set (the full logo when it has no thumbnail).
+func (s *server) venueLogo(small bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.serveLogo(w, r, s.store.GetLogoForVenue, small)
+	}
 }
 
 // serveLogo serves a logo image. Logo URLs carry a version parameter that changes
 // with the image, so responses can be cached by the browser indefinitely.
 func (s *server) serveLogo(w http.ResponseWriter, r *http.Request,
-	get func(context.Context, int64) ([]byte, string, error)) {
+	get func(context.Context, int64, bool) ([]byte, string, error), small bool) {
 	id, err := pathID(r)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
 
-	logo, version, err := get(r.Context(), id)
+	logo, version, err := get(r.Context(), id, small)
 	if err != nil {
 		s.fail(w, r, err)
 		return

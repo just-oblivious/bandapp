@@ -9,7 +9,10 @@
 
 All templates and static files (including htmx) are embedded in the binary
 with `//go:embed`, so the binary is the whole application. Band and venue
-logos are stored in the database and served with caching headers.
+logos are stored in the database and served with caching headers; lists use
+small copies of raster logos, made with
+[golang.org/x/image](https://pkg.go.dev/golang.org/x/image) when they are
+stored.
 
 ## Project layout
 
@@ -18,6 +21,7 @@ cmd/serve/              web server entry point
 cmd/seed/               fills an empty database with sample data (development only)
 internal/models/        data types
 internal/store/         SQLite schema and queries
+internal/thumbnail/     small copies of logos for list views
 internal/server/        HTTP handlers, templates and static files
 build/package/deb/      Debian package build script, systemd unit, maintainer scripts
 Dockerfile              container image

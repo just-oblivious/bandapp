@@ -106,7 +106,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /bands", s.createBand)
 	mux.HandleFunc("GET /bands/{id}", s.showBand)
 	mux.HandleFunc("GET /bands/{id}/edit", s.editBand)
-	mux.HandleFunc("GET /bands/{id}/logo", s.bandLogo)
+	mux.HandleFunc("GET /bands/{id}/logo", s.bandLogo(false))
+	mux.HandleFunc("GET /bands/{id}/logo/small", s.bandLogo(true))
 	mux.HandleFunc("POST /bands/{id}", s.updateBand)
 	mux.HandleFunc("POST /bands/{id}/delete", s.deleteBand)
 
@@ -115,7 +116,8 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /venues", s.createVenue)
 	mux.HandleFunc("GET /venues/{id}", s.showVenue)
 	mux.HandleFunc("GET /venues/{id}/edit", s.editVenue)
-	mux.HandleFunc("GET /venues/{id}/logo", s.venueLogo)
+	mux.HandleFunc("GET /venues/{id}/logo", s.venueLogo(false))
+	mux.HandleFunc("GET /venues/{id}/logo/small", s.venueLogo(true))
 	mux.HandleFunc("POST /venues/{id}", s.updateVenue)
 	mux.HandleFunc("POST /venues/{id}/delete", s.deleteVenue)
 
