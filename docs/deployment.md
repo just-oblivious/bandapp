@@ -8,7 +8,7 @@ describes backups.
 ## Debian package (systemd)
 
 ```sh
-sudo apt install ./bandapp_1.33_amd64.deb
+sudo apt install ./bandapp_1.34_amd64.deb
 ```
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`
