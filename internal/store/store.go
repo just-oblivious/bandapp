@@ -21,8 +21,8 @@ var ErrNotFound = errors.New("not found")
 const sqliteConstraint = 19
 
 func init() {
-	// logo_version returns a short fingerprint of a blob, used to version logo URLs
-	// so browsers can cache them indefinitely.
+	// logo_version returns a short fingerprint of a blob, used to version the logos
+	// of databases from before 1.33 when moving them to their own tables.
 	err := sqlite.RegisterDeterministicScalarFunction("logo_version", 1,
 		func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
 			b, ok := args[0].([]byte)
@@ -78,7 +78,6 @@ func (s *Store) init(ctx context.Context) error {
 		venue_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		venue_name TEXT NOT NULL UNIQUE,
 		venue_city TEXT NOT NULL,
-		venue_logo BLOB,
 		venue_note TEXT,
 		venue_url TEXT
 	);
@@ -86,7 +85,6 @@ func (s *Store) init(ctx context.Context) error {
 	CREATE TABLE IF NOT EXISTS band (
 		band_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		band_name TEXT NOT NULL UNIQUE,
-		band_logo BLOB,
 		band_note TEXT,
 		band_url TEXT,
 		band_country TEXT
@@ -110,6 +108,18 @@ func (s *Store) init(ctx context.Context) error {
 		PRIMARY KEY (event_id, band_id),
 		FOREIGN KEY(event_id) REFERENCES event(event_id) ON DELETE CASCADE,
 		FOREIGN KEY(band_id) REFERENCES band(band_id) ON DELETE RESTRICT
+	);
+
+	CREATE TABLE IF NOT EXISTS band_logo (
+		band_id INTEGER PRIMARY KEY REFERENCES band(band_id) ON DELETE CASCADE,
+		logo_version TEXT NOT NULL,
+		logo_data BLOB NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS venue_logo (
+		venue_id INTEGER PRIMARY KEY REFERENCES venue(venue_id) ON DELETE CASCADE,
+		logo_version TEXT NOT NULL,
+		logo_data BLOB NOT NULL
 	);`
 
 	if _, err := s.db.ExecContext(ctx, sql); err != nil {
@@ -193,6 +203,18 @@ func (s *Store) migrate(ctx context.Context) error {
 			return fmt.Errorf("error adding band country: %w", err)
 		}
 		log.Printf("added a country to bands")
+	}
+
+	// 1.33 moved logos to their own tables, so lists of bands and venues don't
+	// read through them. Vacuum to give back the space the moved logos took.
+	moved, err := s.moveLogos(ctx)
+	if err != nil {
+		return err
+	}
+	if moved {
+		if _, err := s.db.ExecContext(ctx, "VACUUM;"); err != nil {
+			return fmt.Errorf("error vacuuming after moving logos: %w", err)
+		}
 	}
 	return nil
 }

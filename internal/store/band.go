@@ -13,19 +13,37 @@ func (s *Store) CreateBand(ctx context.Context, band *models.BandCreate) (int64,
 	var b updateInsertBuilder
 
 	b.AddString("band_name", &band.Name)
-	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
 	b.AddString("band_url", band.URL)
 	b.AddString("band_country", band.Country)
 
 	q, args := b.InsertSQL("band")
 
-	res, err := s.db.ExecContext(ctx, q, args...)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("transaction error: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after commit
+
+	res, err := tx.ExecContext(ctx, q, args...)
 	if err != nil {
 		return 0, fmt.Errorf("error creating band %q: %w", band.Name, err)
 	}
 
-	return res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, fmt.Errorf("error creating band %q: %w", band.Name, err)
+	}
+
+	if err := setLogo(ctx, tx, "band", id, band.Logo); err != nil {
+		return 0, err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return 0, fmt.Errorf("error creating band %q: %w", band.Name, err)
+	}
+
+	return id, nil
 }
 
 // UpdateBand patches a band record.
@@ -33,24 +51,45 @@ func (s *Store) UpdateBand(ctx context.Context, band *models.BandPatch) error {
 	var b updateInsertBuilder
 
 	b.AddString("band_name", band.Name)
-	b.AddBytes("band_logo", band.Logo)
 	b.AddString("band_note", band.Note)
 	b.AddString("band_url", band.URL)
 	b.AddString("band_country", band.Country)
 
-	if len(b.cols) == 0 {
+	if len(b.cols) == 0 && band.Logo == nil {
 		return nil
 	}
 
-	q, args := b.UpdateSQL("band", "band_id = ?")
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("transaction error: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after commit
+
+	// Update the band row first, also when only the logo changes, so a missing
+	// band is reported as not found rather than as a foreign key error.
+	q, args := "UPDATE band SET band_id = band_id WHERE band_id = ?", []any{}
+	if len(b.cols) > 0 {
+		q, args = b.UpdateSQL("band", "band_id = ?")
+	}
 	args = append(args, band.ID)
 
-	res, err := s.db.ExecContext(ctx, q, args...)
+	res, err := tx.ExecContext(ctx, q, args...)
 	if err != nil {
 		return fmt.Errorf("error updating band %d: %w", band.ID, err)
 	}
+	if err := checkAffected(res, "band", band.ID); err != nil {
+		return err
+	}
 
-	return checkAffected(res, "band", band.ID)
+	if err := setLogo(ctx, tx, "band", band.ID, band.Logo); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("error updating band %d: %w", band.ID, err)
+	}
+
+	return nil
 }
 
 // DeleteBand deletes a band.
@@ -69,9 +108,10 @@ func (s *Store) DeleteBand(ctx context.Context, id int64) error {
 // Logos are not loaded, only their version.
 func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView, error) {
 	q := `
-	SELECT band_id, band_name, coalesce(band_country, ''), coalesce(logo_version(band_logo), ''),
+	SELECT band_id, band_name, coalesce(band_country, ''), coalesce(bl.logo_version, ''),
 		(SELECT count(*) FROM band_event AS be WHERE be.band_id = band.band_id)
 	FROM band
+	LEFT JOIN band_logo AS bl USING (band_id)
 	WHERE ? = '' OR band_name LIKE ? ESCAPE '\'
 	ORDER BY band_name COLLATE NOCASE;
 	`
@@ -100,7 +140,10 @@ func (s *Store) ListBands(ctx context.Context, query string) ([]models.BandView,
 
 // GetBand gets a band by ID. The logo itself is not loaded, only its version.
 func (s *Store) GetBand(ctx context.Context, id int64) (models.BandView, error) {
-	q := "SELECT band_id, band_name, band_note, band_url, coalesce(band_country, ''), coalesce(logo_version(band_logo), '') FROM band WHERE band_id = ?;"
+	q := `
+	SELECT band_id, band_name, band_note, band_url, coalesce(band_country, ''), coalesce(bl.logo_version, '')
+	FROM band LEFT JOIN band_logo AS bl USING (band_id) WHERE band_id = ?;
+	`
 	row := s.db.QueryRowContext(ctx, q, id)
 
 	var b models.BandView
@@ -169,9 +212,10 @@ func (s *Store) FindBandIDByName(ctx context.Context, name string) (int64, error
 // ListBandsForEvent lists bands for an event (in the order they played).
 func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.BandView, error) {
 	q := `
-	SELECT b.band_id, b.band_name, b.band_note, coalesce(b.band_country, ''), coalesce(logo_version(b.band_logo), '')
+	SELECT b.band_id, b.band_name, b.band_note, coalesce(b.band_country, ''), coalesce(bl.logo_version, '')
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
+	LEFT JOIN band_logo AS bl ON bl.band_id = b.band_id
 	WHERE be.event_id = ?
 	ORDER BY be.play_order ASC;
 	`
@@ -197,20 +241,4 @@ func (s *Store) ListBandsForEvent(ctx context.Context, eventID int64) ([]models.
 	}
 
 	return bands, nil
-}
-
-// GetLogoForBand returns the logo for a band by ID (nil if the band has no logo).
-func (s *Store) GetLogoForBand(ctx context.Context, id int64) ([]byte, error) {
-	row := s.db.QueryRowContext(ctx, "SELECT band_logo FROM band WHERE band_id = ?;", id)
-
-	var l []byte
-
-	if err := row.Scan(&l); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("band %d: %w", id, ErrNotFound)
-		}
-		return nil, fmt.Errorf("error getting logo for band %d: %w", id, err)
-	}
-
-	return l, nil
 }

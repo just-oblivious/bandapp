@@ -180,13 +180,15 @@ func (s *Store) ListEventsForVenue(ctx context.Context, venueID int64) ([]models
 // listEvents lists events (with venue and bands) matching the where clause, which may
 // reference the event table as e and the venue table as v.
 func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]models.EventView, error) {
-	from := "FROM event AS e LEFT JOIN venue AS v ON v.venue_id = e.venue_id WHERE " + where
+	from := "FROM event AS e LEFT JOIN venue AS v ON v.venue_id = e.venue_id"
 
 	//nolint:gosec // G202: where is a constant fragment from this package; values go in as args.
 	q := `
 	SELECT e.event_id, e.event_date, e.event_time, e.event_name, e.event_note, e.event_url,
-		v.venue_id, v.venue_name, v.venue_city, coalesce(logo_version(v.venue_logo), '')
+		v.venue_id, v.venue_name, v.venue_city, coalesce(vl.logo_version, '')
 	` + from + `
+	LEFT JOIN venue_logo AS vl ON vl.venue_id = v.venue_id
+	WHERE ` + where + `
 	ORDER BY e.event_date DESC, e.event_time DESC, e.event_id DESC;`
 
 	rows, err := s.db.QueryContext(ctx, q, args...)
@@ -226,10 +228,11 @@ func (s *Store) listEvents(ctx context.Context, where string, args ...any) ([]mo
 
 	//nolint:gosec // G202: same constant from clause as above.
 	bq := `
-	SELECT be.event_id, b.band_id, b.band_name, coalesce(b.band_country, ''), coalesce(logo_version(b.band_logo), ''), be.headliner
+	SELECT be.event_id, b.band_id, b.band_name, coalesce(b.band_country, ''), coalesce(bl.logo_version, ''), be.headliner
 	FROM band_event AS be
 	JOIN band AS b ON b.band_id = be.band_id
-	WHERE be.event_id IN (SELECT e.event_id ` + from + `)
+	LEFT JOIN band_logo AS bl ON bl.band_id = b.band_id
+	WHERE be.event_id IN (SELECT e.event_id ` + from + ` WHERE ` + where + `)
 	ORDER BY be.event_id, be.play_order;`
 
 	brows, err := s.db.QueryContext(ctx, bq, args...)

@@ -22,18 +22,6 @@ func (b *updateInsertBuilder) AddString(col string, v *string) {
 	b.Add(col, *v)
 }
 
-// AddBytes adds a blob column. An empty (non-nil) slice is stored as NULL.
-func (b *updateInsertBuilder) AddBytes(col string, v *[]byte) {
-	if v == nil {
-		return
-	}
-	if len(*v) == 0 {
-		b.Add(col, nil)
-		return
-	}
-	b.Add(col, *v)
-}
-
 func (b *updateInsertBuilder) AddInt64(col string, v *int64) {
 	if v == nil {
 		return
