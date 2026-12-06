@@ -68,7 +68,7 @@ Flags take precedence over environment variables.
 | `-addr` | `BANDAPP_ADDR` | `:8080`  | address to listen on          |
 
 Requests and application events are logged to stdout/stderr. The first log
-line shows the version, e.g. `bandapp 1.32`.
+line shows the version, e.g. `bandapp 1.33`.
 
 ## License
 
