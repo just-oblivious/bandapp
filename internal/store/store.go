@@ -109,7 +109,11 @@ func (s *Store) init(ctx context.Context) error {
 		PRIMARY KEY (event_id, band_id),
 		FOREIGN KEY(event_id) REFERENCES event(event_id) ON DELETE CASCADE,
 		FOREIGN KEY(band_id) REFERENCES band(band_id) ON DELETE RESTRICT
-	);` + logoTableSQL("band", "band_logo") + logoTableSQL("venue", "venue_logo")
+	);
+
+	-- The primary key covers lookups by event; this covers those by band, like
+	-- counting a band's events in the band list and checking a band before delete.
+	CREATE INDEX IF NOT EXISTS band_event_band ON band_event(band_id);` + logoTableSQL("band", "band_logo") + logoTableSQL("venue", "venue_logo")
 
 	if _, err := s.db.ExecContext(ctx, sql); err != nil {
 		return fmt.Errorf("error initializing database: %w", err)
