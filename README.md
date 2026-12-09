@@ -17,8 +17,8 @@ venues they took place at.
 ## What it does
 
 - **Events**: a chronological list grouped by month, which opens where past
-  gigs end and upcoming ones begin. Each event has a date, a doors-open time, a
-  venue and a line-up in running order with the headliners marked.
+  gigs end and upcoming ones begin. Each event has a date, a doors-open time, an
+  end time (3 hours later unless changed), a venue and a line-up in running order with the headliners marked.
 - **Bands**: logo, country and the events they played at, with a count of how
   often you've seen them and a filter by country.
 - **Venues**: grouped by city, each listing the events held there.
@@ -38,7 +38,9 @@ See [Features](docs/features.md) for the details.
 
 `GET /calendar.ics` is an iCalendar feed of all events, for subscribing from
 a calendar app (e.g. `https://bandapp.example.com/calendar.ics`, or
-`webcal://…`). Each event runs from its start time until midnight, is titled
+`webcal://…`). Each event runs from its start time until its end time, on the next
+day when that comes before the start (3 hours when no end time is set, which
+the description then notes as unknown), is titled
 with its headliners joined by "+" (or all its bands, comma separated, when
 none are marked), located at its venue, with the line-up, the event note and
 the venue note in the description. Calendar apps that can't send credentials

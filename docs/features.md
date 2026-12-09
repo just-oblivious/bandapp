@@ -1,8 +1,10 @@
 # Features
 
-- **Events** are single-day: a date and the time doors open, an optional
-  name, note and URL, a venue, and the bands that played in running order. The
-  time is shown on the event page only. An event without a name is titled
+- **Events** are single-day: a date, the time doors open and an end time, an
+  optional name, note and URL, a venue, and the bands that played in running
+  order. The end time is 3 hours after the start unless it was changed, and is
+  on the next day when it comes before the start. The event page shows the
+  start time, and the end time only when it was set. An event without a name is titled
   after its headliners and venue ("A + B at Venue"), or "Night at Venue"
   when no headliner is marked. The event list is chronological, grouped by
   month, and opens scrolled to where past gigs end and upcoming ones begin.

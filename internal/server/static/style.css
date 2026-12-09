@@ -667,8 +667,14 @@ select {
 /* Fields side by side, e.g. date and doors open. */
 .field-row {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: 2fr 1fr 1fr;
     gap: 12px;
+}
+
+/* On a phone the date gets a row of its own, above the start and end times. */
+@media (max-width: 480px) {
+    .field-row { grid-template-columns: 1fr 1fr; }
+    .field-row > :first-child { grid-column: 1 / -1; }
 }
 
 textarea { resize: vertical; }

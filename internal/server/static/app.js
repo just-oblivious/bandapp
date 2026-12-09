@@ -66,6 +66,24 @@
     if (check) check.value = e.target.value;
   });
 
+  // The event form's end time follows the start time while it is the default,
+  // a few hours later, and stays put once the user has changed it. Keep the
+  // offset in step with models.DefaultEventLength.
+  const defaultEventHours = 3;
+  const endAfter = (start) => {
+    const m = /^(\d{2}):(\d{2})/.exec(start);
+    if (!m) return "";
+    const h = (Number(m[1]) + defaultEventHours) % 24;
+    return `${String(h).padStart(2, "0")}:${m[2]}`;
+  };
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches(".form input[name=time]")) return;
+    const end = e.target.form.querySelector("input[name=end_time]");
+    const was = e.target.dataset.was ?? e.target.defaultValue;
+    if (end && (end.value === "" || end.value === endAfter(was))) end.value = endAfter(e.target.value);
+    e.target.dataset.was = e.target.value;
+  });
+
   // Give the sticky search bar its backdrop only while it is stuck to the top,
   // which CSS can't detect: watch the page header above it, and call the bar
   // stuck once the header has scrolled up past the bar's sticky offset.

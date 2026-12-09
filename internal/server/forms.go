@@ -163,6 +163,15 @@ func parseTime(v string) (string, error) {
 	return t.Format(timeLayout), nil
 }
 
+// parseEndTime checks an optional end time and returns it as "15:04", or "" when
+// it is empty, which stands for the default end time.
+func parseEndTime(v string) (string, error) {
+	if strings.TrimSpace(v) == "" {
+		return "", nil
+	}
+	return parseTime(v)
+}
+
 // imageContentType sniffs the content type of image data, including SVG.
 func imageContentType(data []byte) string {
 	ct := http.DetectContentType(data)
