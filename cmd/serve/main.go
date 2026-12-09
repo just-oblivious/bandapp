@@ -71,7 +71,12 @@ func main() {
 		}
 	}()
 
-	if err := server.Serve(st, *addr, server.Options{MCP: *mcp, Version: version}); err != nil {
+	opts := server.Options{
+		MCP:       *mcp,
+		Version:   version,
+		BackupDir: filepath.Join(filepath.Dir(*dbPath), "backups"),
+	}
+	if err := server.Serve(st, *addr, opts); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -27,6 +29,7 @@ played them and the venues where they took place.
   Create a venue before the events held there; bands named in a line-up are
   created when they don't exist yet.
 - Events have no unique key: search before creating one.
+- Call backup before a batch of changes.
 - Updates only change the fields you pass. An empty string clears a field.
 - Notes support **bold**, *italic*, _underline_, [text](url) links, and - or 1. lists.
 - Each record has a "page" path on the web app, such as /events/42.
@@ -111,6 +114,13 @@ type mcpBandList struct {
 
 type mcpVenueList struct {
 	Venues []mcpVenue `json:"venues"`
+}
+
+type mcpBackup struct {
+	File      string   `json:"file"`
+	Path      string   `json:"path" jsonschema:"where the snapshot is on the server"`
+	Size      int64    `json:"size" jsonschema:"in bytes"`
+	Snapshots []string `json:"snapshots" jsonschema:"the snapshots kept, newest first"`
 }
 
 type mcpDeleted struct {
@@ -287,6 +297,12 @@ func (s *server) addMCPTools(srv *mcp.Server) {
 	addTool(srv, "update_event", "Change an event. Only the fields passed change; an empty string clears one.", destructive, s.mcpUpdateEvent)
 	addTool(srv, "set_band_logo", "Set or remove a band's logo.", destructive, s.mcpSetBandLogo)
 	addTool(srv, "set_venue_logo", "Set or remove a venue's logo.", destructive, s.mcpSetVenueLogo)
+
+	addTool(srv, "backup",
+		fmt.Sprintf("Save a snapshot of the whole database on the server, before a batch of changes. "+
+			"The newest %d snapshots are kept, older ones are deleted. "+
+			"A copy to download is at /backup on the web app.", keepSnapshots),
+		additive, s.mcpBackup)
 
 	addTool(srv, "delete_event", "Delete an event.", destructive, s.mcpDeleteEvent)
 	addTool(srv, "delete_band", "Delete a band. Refused while it is in an event's line-up.", destructive, s.mcpDeleteBand)
@@ -686,6 +702,18 @@ func (s *server) mcpSetVenueLogo(ctx context.Context, in mcpSetLogo) (mcpVenue, 
 		return mcpVenue{}, err
 	}
 	return s.mcpGetVenue(ctx, mcpID{ID: in.ID})
+}
+
+func (s *server) mcpBackup(ctx context.Context, _ struct{}) (mcpBackup, error) {
+	path, kept, err := s.snapshot(ctx, s.opts.BackupDir)
+	if err != nil {
+		return mcpBackup{}, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return mcpBackup{}, fmt.Errorf("error reading backup: %w", err)
+	}
+	return mcpBackup{File: filepath.Base(path), Path: path, Size: info.Size(), Snapshots: kept}, nil
 }
 
 func (s *server) mcpDeleteEvent(ctx context.Context, in mcpID) (mcpDeleted, error) {

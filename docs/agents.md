@@ -22,7 +22,8 @@ file for your agent.
 - Give it read access to wherever your tickets and gig history live, such as
   ticket confirmation e-mails, a spreadsheet or a calendar. If you keep a list
   of your own, say which source wins when they disagree.
-- Have it [download a backup](backup.md) before a batch of changes.
+- Have it save a snapshot with the MCP `backup` tool, or
+  [download a backup](backup.md), before a batch of changes.
 
 ## Workflow
 

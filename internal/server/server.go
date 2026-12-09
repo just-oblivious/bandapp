@@ -55,6 +55,8 @@ type Options struct {
 	MCP bool
 	// Version is the app version, reported to MCP clients.
 	Version string
+	// BackupDir is where the MCP backup tool keeps its snapshots.
+	BackupDir string
 }
 
 // Serve starts the HTTP server on addr.

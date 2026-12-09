@@ -56,6 +56,7 @@ Every record in a result has its `id` and a `page` path on the web app, such as
 | `create_event` | `date`, `time` and `venue` (required), `name`, `bands`, `headliners`, `note`, `url`. Refuses when the venue already has an event on that date, unless `allow_duplicate` is set. |
 | `update_venue`, `update_band`, `update_event` | Change the fields passed, by `id`. Fields left out stay as they are, and an empty string clears one. |
 | `set_band_logo`, `set_venue_logo` | Set a logo from base64 `data` (a `data:` URL also works), or `remove` it. |
+| `backup` | Save a snapshot of the whole database on the server (see [below](#snapshots)), and return its path and the snapshots kept. |
 | `delete_event`, `delete_band`, `delete_venue` | Delete by `id`. A band in a line-up or a venue with events can't be deleted. |
 
 The fields follow the same rules as the [form endpoints](api.md#endpoints):
@@ -76,3 +77,12 @@ order, how to choose headliners, and to search before creating an event. See
 
 Tool calls that change content, and all failed calls, are logged as lines
 starting with `mcp:`.
+
+## Snapshots
+
+The `backup` tool gives an agent a restore point before a batch of changes. It
+writes a consistent copy of the database to a `backups` directory next to it,
+such as `/var/lib/bandapp/backups/bandapp-20261209-213000.db` for the Debian
+package, and keeps the newest 10 snapshots there, deleting older ones. The
+snapshots stay on the server; see [backup.md](backup.md#snapshots) to restore
+one. There is no tool to restore a snapshot.
