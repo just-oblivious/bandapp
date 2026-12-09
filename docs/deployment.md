@@ -68,7 +68,7 @@ With Docker, use `make image CONTAINER=docker`. A named volume
 
 ## Time zone
 
-Event start times are entered and stored without a time zone, and are read in
+Event start and end times are entered and stored without a time zone, and are read in
 the server's local time zone, for example to put them in the
 [calendar feed](../README.md#calendar-feed) (in UTC). The zone is read at
 startup and logged, e.g. `using time zone Europe/Amsterdam (CET +01:00)`.
