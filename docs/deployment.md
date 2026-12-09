@@ -10,7 +10,7 @@ describes backups.
 ## Debian package (systemd)
 
 ```sh
-sudo apt install ./bandapp_1.35_amd64.deb
+sudo apt install ./bandapp_1.36_amd64.deb
 ```
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`

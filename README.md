@@ -75,7 +75,7 @@ Flags take precedence over environment variables.
 | `-mcp`  | `BANDAPP_MCP`  | `true`   | serve the [MCP endpoint](docs/mcp.md) at `/mcp` |
 
 Requests and application events are logged to stdout/stderr. The first log
-line shows the version, e.g. `bandapp 1.35`.
+line shows the version, e.g. `bandapp 1.36`.
 
 ## License
 
