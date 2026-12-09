@@ -52,7 +52,9 @@ the new date for rescheduled ones.
 - Events have no unique key, so skip a date that already has the event.
   `create_event` refuses a second event at a venue on the same date unless
   told otherwise.
-- Start times are required, in the server's local time zone.
+- Start times are required, in the server's local time zone. Give an end time
+  only when a source states it (a curfew, a festival schedule); otherwise leave
+  it out.
 
 ### 4. Fill in details
 

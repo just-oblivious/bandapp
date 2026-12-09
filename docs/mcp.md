@@ -53,16 +53,17 @@ Every record in a result has its `id` and a `page` path on the web app, such as
 | `get_venue` | A venue with its events. |
 | `create_venue` | `name` and `city` (required), `note`, `url`. |
 | `create_band` | `name` (required), `country`, `note`, `url`. |
-| `create_event` | `date`, `time` and `venue` (required), `name`, `bands`, `headliners`, `note`, `url`. Refuses when the venue already has an event on that date, unless `allow_duplicate` is set. |
+| `create_event` | `date`, `time` and `venue` (required), `end_time` (optional), `name`, `bands`, `headliners`, `note`, `url`. Refuses when the venue already has an event on that date, unless `allow_duplicate` is set. |
 | `update_venue`, `update_band`, `update_event` | Change the fields passed, by `id`. Fields left out stay as they are, and an empty string clears one. |
 | `set_band_logo`, `set_venue_logo` | Set a logo from base64 `data` (a `data:` URL also works), or `remove` it. |
 | `backup` | Save a snapshot of the whole database on the server (see [below](#snapshots)), and return its path and the snapshots kept. |
 | `delete_event`, `delete_band`, `delete_venue` | Delete by `id`. A band in a line-up or a venue with events can't be deleted. |
 
 The fields follow the same rules as the [form endpoints](api.md#endpoints):
-dates are `YYYY-MM-DD`, times `HH:MM` in the server's local time zone, a venue
-is named and must exist, bands in a line-up are named in running order and
-created when missing, and countries are ISO codes or English names.
+dates are `YYYY-MM-DD`, times `HH:MM` in the server's local time zone (an end
+time before the start time is on the next day), a venue is named and must
+exist, bands in a line-up are named in running order and created when missing,
+and countries are ISO codes or English names.
 
 In `update_event`, `bands` replaces the line-up, keeping the headliners that
 are still in it, and `headliners` replaces which bands headline; pass either or

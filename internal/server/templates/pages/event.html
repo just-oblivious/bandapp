@@ -7,7 +7,7 @@
   {{template "dateBadge" .Date}}
   <div>
     <h1>{{eventTitle .}}</h1>
-    <p class="muted">{{fmtDate .Date}} · {{.Time}}</p>
+    <p class="muted">{{fmtDate .Date}} · {{.Time}}{{with deref .EndTime}}–{{.}}{{end}}</p>
   </div>
 </section>
 {{with deref .URL}}<p class="ticket-link">{{template "siteLink" .}}</p>{{end}}

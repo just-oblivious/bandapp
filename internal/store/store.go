@@ -95,6 +95,7 @@ func (s *Store) init(ctx context.Context) error {
 		event_id INTEGER PRIMARY KEY AUTOINCREMENT,
 		event_date TEXT NOT NULL,
 		event_time TEXT NOT NULL DEFAULT '20:00',
+		event_end_time TEXT,
 		event_name TEXT,
 		event_note TEXT,
 		event_url TEXT,
@@ -155,6 +156,19 @@ func (s *Store) migrate(ctx context.Context) error {
 			return fmt.Errorf("error adding event start time: %w", err)
 		}
 		log.Printf("added a start time to events, set to 20:00 for existing events")
+	}
+
+	// 1.36 added the event end time; NULL stands for the default, a few hours
+	// after the start time.
+	has, err = s.hasColumn(ctx, "event", "event_end_time")
+	if err != nil {
+		return err
+	}
+	if !has {
+		if _, err := s.db.ExecContext(ctx, "ALTER TABLE event ADD COLUMN event_end_time TEXT;"); err != nil {
+			return fmt.Errorf("error adding event end time: %w", err)
+		}
+		log.Printf("added an end time to events, existing events use the default")
 	}
 
 	// 1.21 added headliners to the line-up; existing line-ups have none.

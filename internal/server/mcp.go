@@ -21,8 +21,9 @@ import (
 const mcpInstructions = `bandapp tracks live music: events (gigs and festivals), the bands that
 played them and the venues where they took place.
 
-- An event has a date, a start time in the server's local time zone, a venue
-  and a line-up. Line-ups are in running order, openers first.
+- An event has a date, a start time in the server's local time zone, an
+  optional end time, a venue and a line-up. An end time before the start time
+  is on the next day. Line-ups are in running order, openers first.
 - Headliners follow the billing: usually the last band to play, but co-headline
   tours have several, a special guest is not one, and festivals can have none.
 - Band and venue names are unique ignoring case, and are matched ignoring case.
@@ -71,6 +72,7 @@ type mcpEvent struct {
 	ID    int64           `json:"id"`
 	Date  string          `json:"date" jsonschema:"YYYY-MM-DD"`
 	Time  string          `json:"time" jsonschema:"start time, HH:MM in the server's local time zone"`
+	End   string          `json:"end_time,omitempty" jsonschema:"end time, HH:MM, if known; on the next day when before the start time"`
 	Name  string          `json:"name,omitempty"`
 	Venue *mcpVenueRef    `json:"venue,omitempty"`
 	Bands []mcpLineupBand `json:"bands" jsonschema:"the line-up in running order"`
@@ -136,7 +138,7 @@ func deref(p *string) string {
 
 func toMCPEvent(e models.EventView) mcpEvent {
 	out := mcpEvent{
-		ID: e.ID, Date: e.Date, Time: e.Time, Name: deref(e.Name), Note: deref(e.Note), URL: deref(e.URL),
+		ID: e.ID, Date: e.Date, Time: e.Time, End: deref(e.EndTime), Name: deref(e.Name), Note: deref(e.Note), URL: deref(e.URL),
 		Bands: []mcpLineupBand{}, Page: fmt.Sprintf("/events/%d", e.ID),
 	}
 	if e.Venue != nil {
@@ -226,6 +228,7 @@ type mcpUpdateBand struct {
 type mcpCreateEvent struct {
 	Date           string   `json:"date" jsonschema:"YYYY-MM-DD"`
 	Time           string   `json:"time" jsonschema:"start time, HH:MM in the server's local time zone"`
+	EndTime        string   `json:"end_time,omitempty" jsonschema:"end time, HH:MM, only when a source states it; on the next day when before the start time"`
 	Venue          string   `json:"venue" jsonschema:"the name of an existing venue"`
 	Name           string   `json:"name,omitempty" jsonschema:"the event or tour name, if any"`
 	Bands          []string `json:"bands,omitempty" jsonschema:"band names in running order, openers first; missing bands are created"`
@@ -239,6 +242,7 @@ type mcpUpdateEvent struct {
 	ID         int64     `json:"id"`
 	Date       *string   `json:"date,omitempty" jsonschema:"YYYY-MM-DD"`
 	Time       *string   `json:"time,omitempty" jsonschema:"HH:MM"`
+	EndTime    *string   `json:"end_time,omitempty" jsonschema:"HH:MM; an empty string clears it"`
 	Venue      *string   `json:"venue,omitempty" jsonschema:"the name of an existing venue"`
 	Name       *string   `json:"name,omitempty"`
 	Bands      *[]string `json:"bands,omitempty" jsonschema:"replaces the line-up, in running order; headliners stay marked unless headliners is given"`
@@ -549,6 +553,10 @@ func (s *server) mcpCreateEvent(ctx context.Context, in mcpCreateEvent) (mcpEven
 	if start, err = parseTime(start); err != nil {
 		return mcpEvent{}, err
 	}
+	end, err := parseEndTime(in.EndTime)
+	if err != nil {
+		return mcpEvent{}, err
+	}
 	link, err := parseURL(in.URL)
 	if err != nil {
 		return mcpEvent{}, err
@@ -581,7 +589,7 @@ func (s *server) mcpCreateEvent(ctx context.Context, in mcpCreateEvent) (mcpEven
 	}
 
 	event := models.EventCreate{
-		Date: date, Time: start, Name: nilIfEmpty(strings.TrimSpace(in.Name)), Note: nilIfEmpty(strings.TrimSpace(in.Note)),
+		Date: date, Time: start, EndTime: nilIfEmpty(end), Name: nilIfEmpty(strings.TrimSpace(in.Name)), Note: nilIfEmpty(strings.TrimSpace(in.Note)),
 		URL: nilIfEmpty(link), VenueID: &venueID, Bands: &bands,
 	}
 	id, err := s.store.CreateEvent(ctx, &event)
@@ -602,6 +610,9 @@ func (s *server) mcpUpdateEvent(ctx context.Context, in mcpUpdateEvent) (mcpEven
 		return mcpEvent{}, err
 	}
 	if patch.Time, err = patchValue(in.Time, parseTime); err != nil {
+		return mcpEvent{}, err
+	}
+	if patch.EndTime, err = patchValue(in.EndTime, parseEndTime); err != nil {
 		return mcpEvent{}, err
 	}
 	if patch.URL, err = patchValue(in.URL, parseURL); err != nil {

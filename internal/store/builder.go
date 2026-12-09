@@ -22,6 +22,18 @@ func (b *updateInsertBuilder) AddString(col string, v *string) {
 	b.Add(col, *v)
 }
 
+// AddNullString adds a string column. An empty string is stored as NULL.
+func (b *updateInsertBuilder) AddNullString(col string, v *string) {
+	if v == nil {
+		return
+	}
+	if *v == "" {
+		b.Add(col, nil)
+		return
+	}
+	b.Add(col, *v)
+}
+
 func (b *updateInsertBuilder) AddInt64(col string, v *int64) {
 	if v == nil {
 		return

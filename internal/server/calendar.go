@@ -10,10 +10,11 @@ import (
 )
 
 // calendar serves all events as an iCalendar (RFC 5545) feed that calendar apps
-// can subscribe to. Events run from their start time until midnight in the
-// server's local time zone, written as UTC so no VTIMEZONE is needed; the title
-// is the line-up, the location is the venue, and the description holds the
-// line-up, event note and venue note.
+// can subscribe to. Events run from their start time until their end time, on
+// the next day when that is before the start, or for 3 hours when it isn't set,
+// in the server's local time zone, written as UTC so no VTIMEZONE is needed. The
+// title is the line-up, the location is the venue, and the description holds a
+// note when the end time is unknown, the line-up, event note and venue note.
 func (s *server) calendar(w http.ResponseWriter, r *http.Request) {
 	events, err := s.store.ListEvents(r.Context(), "")
 	if err != nil {
@@ -52,7 +53,13 @@ func (s *server) calendar(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		end := time.Date(start.Year(), start.Month(), start.Day()+1, 0, 0, 0, 0, time.Local)
+		end, err := time.ParseInLocation(dateLayout+" "+timeLayout, e.Date+" "+e.End(), time.Local)
+		if err != nil {
+			continue
+		}
+		if end.Before(start) {
+			end = time.Date(end.Year(), end.Month(), end.Day()+1, end.Hour(), end.Minute(), 0, 0, time.Local)
+		}
 		c.line("BEGIN:VEVENT")
 		c.line(fmt.Sprintf("UID:event-%d@bandapp", e.ID))
 		c.line("DTSTAMP:" + stamp)
@@ -96,10 +103,14 @@ func calendarSummary(e models.EventView) string {
 	}
 }
 
-// calendarDescription returns the line-up as a list, followed by the event's
+// calendarDescription returns a note when the end time is unknown, then the line-up as a list, followed by the event's
 // name and note and the venue's note when they are set.
 func calendarDescription(e models.EventView, venueNotes map[int64]string) string {
 	var sections []string
+
+	if e.EndTime == nil || *e.EndTime == "" {
+		sections = append(sections, "End time unknown.")
+	}
 
 	if e.Name != nil && strings.TrimSpace(*e.Name) != "" {
 		sections = append(sections, strings.TrimSpace(*e.Name))

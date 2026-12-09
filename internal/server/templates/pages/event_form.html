@@ -9,6 +9,8 @@
   <div class="field-row">
     <label class="field"><span>Date</span><input type="date" name="date" value="{{.Event.Date}}" required></label>
     <label class="field"><span>Doors open</span><input type="time" name="time" value="{{.Event.Time}}" required></label>
+    {{/* app.js moves the end time along with the start time while it is the default */}}
+    <label class="field"><span>Ends</span><input type="time" name="end_time" value="{{.Event.End}}"></label>
   </div>
   <label class="field"><span>Name</span><input type="text" name="name" value="{{deref .Event.Name}}" placeholder="Tour name, festival, …"></label>
   <label class="field"><span>Venue</span>

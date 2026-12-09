@@ -153,6 +153,7 @@ const defaultEventTime = "20:00"
 type eventForm struct {
 	Date    string
 	Time    string
+	EndTime string // "" for the default end time
 	Name    string
 	Note    string
 	URL     string
@@ -183,6 +184,15 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	}
 	if f.Time, err = parseTime(start); err != nil {
 		return f, err
+	}
+
+	// The form fills in the default end time, which is only stored when the
+	// user changed it, so it keeps following the start time otherwise.
+	if f.EndTime, err = parseEndTime(r.FormValue("end_time")); err != nil {
+		return f, err
+	}
+	if f.EndTime == models.DefaultEndTime(f.Time) {
+		f.EndTime = ""
 	}
 
 	if f.URL, err = formURL(r, "url"); err != nil {
@@ -267,6 +277,7 @@ func (s *server) createEvent(w http.ResponseWriter, r *http.Request) {
 	event := models.EventCreate{
 		Date:    f.Date,
 		Time:    f.Time,
+		EndTime: nilIfEmpty(f.EndTime),
 		Name:    nilIfEmpty(f.Name),
 		Note:    nilIfEmpty(f.Note),
 		URL:     nilIfEmpty(f.URL),
@@ -300,6 +311,7 @@ func (s *server) updateEvent(w http.ResponseWriter, r *http.Request) {
 		ID:      id,
 		Date:    &f.Date,
 		Time:    &f.Time,
+		EndTime: &f.EndTime,
 		Name:    &f.Name,
 		Note:    &f.Note,
 		URL:     &f.URL,
