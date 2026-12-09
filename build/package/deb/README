@@ -6,12 +6,14 @@ bandapp runs as the systemd service "bandapp" under the "bandapp" user.
   Database:  /var/lib/bandapp/app.db
   Listens:   127.0.0.1:8080 (put a reverse proxy in front of it)
   Logs:      journalctl -u bandapp
+  MCP:       /mcp, an endpoint for AI agents (on by default)
 
 Change the settings with an override (sudo systemctl edit bandapp):
 
   [Service]
   Environment=BANDAPP_ADDR=:8080
   Environment=BANDAPP_DB=/srv/bandapp/app.db
+  Environment=BANDAPP_MCP=false
   ReadWritePaths=/srv/bandapp
 
 A database outside /var/lib/bandapp needs ReadWritePaths= and a directory the

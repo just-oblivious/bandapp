@@ -1,9 +1,11 @@
 # Using an AI agent to maintain content
 
 Entering gigs by hand gets tedious, especially with line-ups, links and logos.
-An AI coding agent with a shell and web access can do most of it: find your
-tickets, research the details, and create and update records over HTTP using
-the same form endpoints as the web UI (see [api.md](api.md)).
+An AI agent with web access can do most of it: find your tickets, research the
+details, and create and update records. It works best through the app's
+[MCP endpoint](mcp.md), which gives it tools to search, create, update and
+delete records. An agent with a shell can also use the same form endpoints as
+the web UI over HTTP (see [api.md](api.md)).
 
 This page describes a workflow that works well. Adapt it into an instructions
 file for your agent.
@@ -12,13 +14,16 @@ file for your agent.
 
 - Keep a working folder for the agent, outside version control, holding its
   instructions file, helper scripts and downloaded logos.
-- Tell it the base URL of your instance. The app has no authentication of its
-  own, so any access the agent needs is whatever your reverse proxy asks for.
-  Anyone who can reach the app can also delete from it.
+- Connect it to the MCP endpoint (see [mcp.md](mcp.md#connecting-an-agent)),
+  or tell it the base URL of your instance to use the form endpoints. The app
+  has no authentication of its own, so any access the agent needs is whatever
+  your reverse proxy asks for. Anyone who can reach the app can also delete
+  from it.
 - Give it read access to wherever your tickets and gig history live, such as
   ticket confirmation e-mails, a spreadsheet or a calendar. If you keep a list
   of your own, say which source wins when they disagree.
-- Have it [download a backup](backup.md) before a batch of changes.
+- Have it save a snapshot with the MCP `backup` tool, or
+  [download a backup](backup.md), before a batch of changes.
 
 ## Workflow
 
@@ -41,9 +46,12 @@ the new date for rescheduled ones.
 
 ### 3. Create venues and events
 
-- Check what exists first (`/venues`, `/bands`, `/events?q=<date>`).
+- Check what exists first (the `search_*` tools, or `/venues`, `/bands`,
+  `/events?q=<date>`).
 - Create venues before events. Bands are created by the events that name them.
 - Events have no unique key, so skip a date that already has the event.
+  `create_event` refuses a second event at a venue on the same date unless
+  told otherwise.
 - Start times are required, in the server's local time zone.
 
 ### 4. Fill in details
@@ -72,7 +80,10 @@ updated, the sources used, and anything it left empty or was unsure about.
 
 ## Updating existing records
 
-An update **replaces the whole record**. To change one field:
+The MCP `update_*` tools only change the fields they are given, so an agent can
+change one field without touching the rest, and gets the updated record back.
+
+Over HTTP, an update **replaces the whole record**. To change one field:
 
 1. Read the current values from the edit form, such as `GET /bands/{id}/edit`.
 2. Post all of them back to `POST /bands/{id}` with the one change.
@@ -84,7 +95,7 @@ unless a new one is uploaded.
 
 ## Helper scripts
 
-For repeated jobs (adding events, filling in links, uploading logos), let the
+When working over HTTP, for repeated jobs (adding events, filling in links, uploading logos), let the
 agent write small scripts that:
 
 - take the base URL from an environment variable

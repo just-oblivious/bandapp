@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -63,7 +64,13 @@ func optional(r *http.Request, name string) *string {
 // formURL returns the optional web address in the form value, or "" when it is
 // empty. An address typed without a scheme, like "coolband.com", gets https.
 func formURL(r *http.Request, name string) (string, error) {
-	v := formValue(r, name)
+	return parseURL(formValue(r, name))
+}
+
+// parseURL checks and normalizes an optional web address, returning "" when v is
+// empty. An address without a scheme, like "coolband.com", gets https.
+func parseURL(v string) (string, error) {
+	v = strings.TrimSpace(v)
 	if v == "" {
 		return "", nil
 	}
@@ -115,11 +122,45 @@ func formLogo(r *http.Request) (*[]byte, error) {
 		return nil, fmt.Errorf("error reading logo upload: %w", err)
 	}
 
-	if ct := imageContentType(data); !strings.HasPrefix(ct, "image/") {
-		return nil, badRequest("logo must be an image, got %s", ct)
+	if err := checkLogo(data); err != nil {
+		return nil, err
 	}
 
 	return &data, nil
+}
+
+// checkLogo checks that logo data is an image within the size limit.
+func checkLogo(data []byte) error {
+	if len(data) > maxLogoSize {
+		return badRequest("logo is too large (%d bytes, max %d)", len(data), maxLogoSize)
+	}
+	if ct := imageContentType(data); !strings.HasPrefix(ct, "image/") {
+		return badRequest("logo must be an image, got %s", ct)
+	}
+	return nil
+}
+
+// parseDate checks a date in the "2006-01-02" layout.
+func parseDate(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if _, err := time.Parse(dateLayout, v); err != nil {
+		return "", badRequest("invalid date %q, expected YYYY-MM-DD: %w", v, err)
+	}
+	return v, nil
+}
+
+// parseTime checks a start time and returns it as "15:04". Seconds are accepted
+// and dropped: browsers send them when a time input has a step below a minute.
+func parseTime(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	t, err := time.Parse(timeLayout, v)
+	if err != nil {
+		t, err = time.Parse(time.TimeOnly, v)
+	}
+	if err != nil {
+		return "", badRequest("invalid time %q, expected HH:MM: %w", v, err)
+	}
+	return t.Format(timeLayout), nil
 }
 
 // imageContentType sniffs the content type of image data, including SVG.

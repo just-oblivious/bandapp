@@ -1,7 +1,9 @@
 # Deployment
 
 bandapp has no authentication of its own; put it behind a reverse proxy that
-handles access control. The `-db` and `-addr` settings are listed under
+handles access control. That includes the [MCP endpoint](mcp.md) at `/mcp`,
+which can change content and is on unless turned off with `BANDAPP_MCP=false`.
+The `-db`, `-addr` and `-mcp` settings are listed under
 [Configuration](../README.md#configuration), and [backup.md](backup.md)
 describes backups.
 
@@ -29,6 +31,7 @@ editing the unit file:
 [Service]
 Environment=BANDAPP_ADDR=:8080
 Environment=BANDAPP_DB=/srv/bandapp/app.db
+Environment=BANDAPP_MCP=false
 ReadWritePaths=/srv/bandapp
 ```
 

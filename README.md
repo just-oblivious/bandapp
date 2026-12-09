@@ -26,6 +26,7 @@ venues they took place at.
   venue names when adding an event.
 - **Calendar feed** of all events to subscribe to from a calendar app.
 - **Backup download** of the whole database from the running app.
+- **MCP endpoint** for AI agents to search and manage the content.
 
 It is a mobile-first (iPhone), dark-themed htmx front end, written in Go with a
 SQLite database and shipped as a single binary. It is a single user app without
@@ -56,6 +57,7 @@ Upgrading from 1.17 or earlier gives existing events a start time of 20:00.
 - [Development](docs/development.md): tech stack, project layout, running locally
 - [Building](docs/building.md): binaries, Debian packages, container image, releases
 - [API](docs/api.md): creating events, bands and venues with curl, including in bulk
+- [MCP](docs/mcp.md): the endpoint for AI agents, and turning it off
 - [Agents](docs/agents.md): using an AI agent to add and update content
 
 ## Configuration
@@ -66,6 +68,7 @@ Flags take precedence over environment variables.
 |---------|----------------|----------|-------------------------------|
 | `-db`   | `BANDAPP_DB`   | `app.db` | path to the SQLite database   |
 | `-addr` | `BANDAPP_ADDR` | `:8080`  | address to listen on          |
+| `-mcp`  | `BANDAPP_MCP`  | `true`   | serve the [MCP endpoint](docs/mcp.md) at `/mcp` |
 
 Requests and application events are logged to stdout/stderr. The first log
 line shows the version, e.g. `bandapp 1.34`.
