@@ -4,11 +4,13 @@
 #
 #   sudo systemctl edit bandapp
 #
-# For example, to listen on all interfaces and move the database:
+# For example, to listen on all interfaces, move the database and turn off the
+# MCP endpoint for AI agents at /mcp:
 #
 #   [Service]
 #   Environment=BANDAPP_ADDR=:8080
 #   Environment=BANDAPP_DB=/srv/bandapp/app.db
+#   Environment=BANDAPP_MCP=false
 #   ReadWritePaths=/srv/bandapp
 #
 # A database outside /var/lib/bandapp needs ReadWritePaths= (the filesystem is

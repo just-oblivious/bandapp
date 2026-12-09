@@ -22,13 +22,13 @@ cmd/seed/               fills an empty database with sample data (development on
 internal/models/        data types
 internal/store/         SQLite schema and queries
 internal/thumbnail/     small copies of logos for list views
-internal/server/        HTTP handlers, templates and static files
+internal/server/        HTTP handlers, templates, static files and MCP endpoint
 build/package/deb/      Debian package build script, systemd unit, maintainer scripts
 Dockerfile              container image
 .golangci.yml           linter configuration
 VERSION                 release version
 AGENTS.md               instructions for AI coding agents (CLAUDE.md imports it)
-docs/                   feature, deployment, backup, dev, build, API, agent docs
+docs/                   feature, deployment, backup, dev, build, API, MCP, agent docs
 ```
 
 ## Running locally

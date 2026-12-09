@@ -173,31 +173,22 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	if err != nil {
 		return f, err
 	}
-	if _, err := time.Parse(dateLayout, date); err != nil {
-		return f, badRequest("invalid date %q: %w", date, err)
+	if f.Date, err = parseDate(date); err != nil {
+		return f, err
 	}
 
 	start, err := required(r, "time")
 	if err != nil {
 		return f, err
 	}
-	t, err := time.Parse(timeLayout, start)
-	if err != nil {
-		// Browsers send seconds too when a time input has a step below a minute.
-		t, err = time.Parse(time.TimeOnly, start)
-	}
-	if err != nil {
-		return f, badRequest("invalid time %q: %w", start, err)
-	}
-
-	link, err := formURL(r, "url")
-	if err != nil {
+	if f.Time, err = parseTime(start); err != nil {
 		return f, err
 	}
 
-	f.Date = date
-	f.URL = link
-	f.Time = t.Format(timeLayout)
+	if f.URL, err = formURL(r, "url"); err != nil {
+		return f, err
+	}
+
 	f.Name = formValue(r, "name")
 	f.Note = formValue(r, "note")
 
@@ -205,11 +196,7 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	if err != nil {
 		return f, err
 	}
-	f.VenueID, err = s.store.FindVenueIDByName(r.Context(), venue)
-	if errors.Is(err, store.ErrNotFound) {
-		return f, badRequest("venue %q does not exist yet, add it in the venues tab first: %w", venue, err)
-	}
-	if err != nil {
+	if f.VenueID, err = s.findVenue(r.Context(), venue); err != nil {
 		return f, err
 	}
 
@@ -219,6 +206,15 @@ func (s *server) parseEventForm(w http.ResponseWriter, r *http.Request) (eventFo
 	}
 
 	return f, nil
+}
+
+// findVenue returns the ID of the venue with the given name, ignoring case.
+func (s *server) findVenue(ctx context.Context, name string) (int64, error) {
+	id, err := s.store.FindVenueIDByName(ctx, strings.TrimSpace(name))
+	if errors.Is(err, store.ErrNotFound) {
+		return 0, badRequest("venue %q does not exist yet, add it in the venues tab first: %w", name, err)
+	}
+	return id, err
 }
 
 // resolveBands returns the line-up for the given band names in order, creating bands

@@ -305,7 +305,13 @@ func flagEmoji(code string) string {
 // formCountry returns the code of the optional country in the form value, or ""
 // when it is empty. The value is a country code or name, ignoring case.
 func formCountry(r *http.Request, name string) (string, error) {
-	v := formValue(r, name)
+	return parseCountry(formValue(r, name))
+}
+
+// parseCountry returns the code of an optional country given by code or name,
+// ignoring case, or "" when v is empty.
+func parseCountry(v string) (string, error) {
+	v = strings.TrimSpace(v)
 	if v == "" {
 		return "", nil
 	}

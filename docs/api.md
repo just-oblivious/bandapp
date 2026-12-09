@@ -1,7 +1,8 @@
 # API
 
 bandapp has no separate JSON API. The web UI submits ordinary HTML forms, and
-the same endpoints accept form posts from curl or any other HTTP client. Like
+the same endpoints accept form posts from curl or any other HTTP client. For AI
+agents there is also an [MCP endpoint](mcp.md). Like
 the rest of the app they have no authentication of their own; if your reverse
 proxy asks for credentials, add them to the curl commands (e.g. `-u user:pass`).
 

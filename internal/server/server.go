@@ -46,16 +46,25 @@ func staticURL(name string) string {
 type server struct {
 	store *store.Store
 	tmpl  *templates
+	opts  Options
+}
+
+// Options configures the server.
+type Options struct {
+	// MCP serves the MCP endpoint for AI agents at /mcp.
+	MCP bool
+	// Version is the app version, reported to MCP clients.
+	Version string
 }
 
 // Serve starts the HTTP server on addr.
-func Serve(st *store.Store, addr string) error {
+func Serve(st *store.Store, addr string, opts Options) error {
 	tmpl, err := loadTemplates()
 	if err != nil {
 		return err
 	}
 
-	s := &server{store: st, tmpl: tmpl}
+	s := &server{store: st, tmpl: tmpl, opts: opts}
 
 	srv := &http.Server{
 		Addr:              addr,
@@ -123,6 +132,13 @@ func (s *server) routes() http.Handler {
 
 	mux.HandleFunc("GET /backup", s.backup)
 	mux.HandleFunc("GET /calendar.ics", s.calendar)
+
+	if s.opts.MCP {
+		mux.Handle("/mcp", s.mcpHandler())
+		log.Printf("MCP endpoint at /mcp")
+	} else {
+		log.Printf("MCP endpoint disabled")
+	}
 
 	return mux
 }

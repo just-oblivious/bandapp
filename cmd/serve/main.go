@@ -5,15 +5,18 @@
 //
 //	-db    BANDAPP_DB    path to the sqlite database (default "app.db")
 //	-addr  BANDAPP_ADDR  address to listen on (default ":8080")
+//	-mcp   BANDAPP_MCP   serve the MCP endpoint at /mcp (default true)
 package main
 
 import (
 	"bandapp/internal/server"
 	"bandapp/internal/store"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	_ "time/tzdata" // lets TZ name a zone on systems without a zone database, such as the container image
@@ -27,12 +30,31 @@ func envOr(key, def string) string {
 	return def
 }
 
+// envBool returns the boolean value of the environment variable key, such as
+// "true", "false", "1" or "0", or def when it is unset or empty.
+func envBool(key string, def bool) (bool, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return def, nil
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return false, fmt.Errorf("invalid %s %q: use true or false", key, v)
+	}
+	return b, nil
+}
+
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
 
 func main() {
 	dbPath := flag.String("db", envOr("BANDAPP_DB", "app.db"), "path to the sqlite database (env BANDAPP_DB)")
 	addr := flag.String("addr", envOr("BANDAPP_ADDR", ":8080"), "address to listen on (env BANDAPP_ADDR)")
+	mcpDefault, err := envBool("BANDAPP_MCP", true)
+	if err != nil {
+		log.Fatal(err)
+	}
+	mcp := flag.Bool("mcp", mcpDefault, "serve the MCP endpoint for AI agents at /mcp (env BANDAPP_MCP)")
 	flag.Parse()
 
 	log.Printf("bandapp %s", version)
@@ -49,7 +71,7 @@ func main() {
 		}
 	}()
 
-	if err := server.Serve(st, *addr); err != nil {
+	if err := server.Serve(st, *addr, server.Options{MCP: *mcp, Version: version}); err != nil {
 		log.Fatal(err)
 	}
 }
