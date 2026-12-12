@@ -42,6 +42,9 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: gh release download ${TAG:+"$TAG"} --pattern '*.deb' --dir site/apt
 
+      - name: Install apt-ftparchive
+        run: sudo apt-get install -y --no-install-recommends apt-utils
+
       - name: Build and sign the repository
         env:
           APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
