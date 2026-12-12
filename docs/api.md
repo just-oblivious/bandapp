@@ -45,6 +45,20 @@ you want to keep, because a `note`, `url`, `country`, `name`, `band` or `headlin
 cleared. The logo is the exception: it stays unless you upload a new `logo`,
 or send `remove_logo=1` to remove it.
 
+### Logos
+
+`POST /bands/{id}/logo` and `POST /venues/{id}/logo` set just the logo,
+leaving the rest of the record alone. Send the image as the request body, or
+as the `logo` file of a multipart form; send `remove_logo=1` as a form field
+to remove the logo. They answer like the other endpoints: `303` to the record
+when saved, `400` for a missing or invalid image, `404` for an unknown ID.
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/bands/42/logo" --data-binary @lacuna-coil.svg
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/bands/42/logo" -F logo=@lacuna-coil.png
+curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/bands/42/logo" -d remove_logo=1
+```
+
 `GET /calendar.ics` returns all events as an iCalendar feed (see the
 [README](../README.md#calendar-feed)).
 

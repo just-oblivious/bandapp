@@ -74,6 +74,10 @@ different bands share names.
   redraw the artwork. Logos sit on a dark tile (a light one for dark artwork),
   so check that they stay readable.
 - If there is no clean logo, leave it empty or ask. A photo is not a logo.
+- Upload it to the [logo endpoint](api.md#logos), `POST /bands/{id}/logo` or
+  `/venues/{id}/logo`, with the file as the body. The MCP endpoint has no logo
+  tools, so an agent needs a shell or another way to send HTTP requests for
+  this step.
 
 ### 6. Verify and report
 
