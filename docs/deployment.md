@@ -9,9 +9,33 @@ describes backups.
 
 ## Debian package (systemd)
 
+### apt repository
+
+Releases are published as an apt repository for amd64 and arm64, so
+`apt upgrade` keeps bandapp up to date. Add the signing key and the
+repository once:
+
+```sh
+sudo curl -fsSLo /etc/apt/keyrings/bandapp.asc https://just-oblivious.github.io/bandapp/apt/bandapp.asc
+echo 'deb [signed-by=/etc/apt/keyrings/bandapp.asc] https://just-oblivious.github.io/bandapp/apt ./' |
+  sudo tee /etc/apt/sources.list.d/bandapp.list
+sudo apt update
+sudo apt install bandapp
+```
+
+The key's fingerprint is `7A0CCE89090C66B3EEDA181F07F5A36DD3456B5E`. The
+repository holds only the latest release; older packages are on the
+[GitHub releases](https://github.com/just-oblivious/bandapp/releases).
+
+### Package file
+
+To install a downloaded package without the repository:
+
 ```sh
 sudo apt install ./bandapp_1.37_amd64.deb
 ```
+
+### What the package installs
 
 The package installs `/usr/bin/bandapp` and a hardened `bandapp.service`
 systemd unit, creates a `bandapp` system user, and enables and starts the

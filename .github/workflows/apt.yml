@@ -1,0 +1,55 @@
+name: apt
+
+# Publishes a release's Debian packages as a signed apt repository under /apt
+# on GitHub Pages. The release workflow runs it for each new release; run it
+# by hand to republish a release. The repository holds only that release;
+# older packages stay on the GitHub releases.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: release tag to publish
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag to publish (default the latest release)
+        type: string
+        required: false
+
+permissions:
+  contents: read # download the release assets
+  pages: write # deploy to GitHub Pages
+  id-token: write # authenticate the deployment
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}apt/
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download ${TAG:+"$TAG"} --pattern '*.deb' --dir site/apt
+
+      - name: Build and sign the repository
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: build/package/apt/build.sh site/apt
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

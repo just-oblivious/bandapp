@@ -54,3 +54,15 @@ jobs:
             --title "bandapp ${GITHUB_REF_NAME#v}" \
             --generate-notes \
             --verify-tag
+
+  # Publishes the new release in the apt repository on GitHub Pages.
+  apt-repo:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/apt.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

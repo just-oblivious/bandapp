@@ -56,7 +56,7 @@ upgrading from 1.35 or earlier leaves them without an end time.
 ## Documentation
 
 - [Features](docs/features.md): how events, bands and venues behave
-- [Deployment](docs/deployment.md): Debian package, container image, standalone binary
+- [Deployment](docs/deployment.md): apt repository and Debian package, container image, standalone binary
 - [Backups](docs/backup.md): downloading or copying the database
 - [Development](docs/development.md): tech stack, project layout, running locally
 - [Building](docs/building.md): binaries, Debian packages, container image, releases
