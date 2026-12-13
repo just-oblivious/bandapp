@@ -31,7 +31,8 @@ venues they took place at.
 
 It is a mobile-first (iPhone), dark-themed htmx front end, written in Go with a
 SQLite database and shipped as a single binary. It is a single user app without
-authentication; put it behind a reverse proxy that handles access control.
+authentication; put it behind a reverse proxy that handles access control, as
+described in [Reverse proxy](docs/reverse-proxy.md).
 
 See [Features](docs/features.md) for the details.
 
@@ -57,6 +58,7 @@ upgrading from 1.35 or earlier leaves them without an end time.
 
 - [Features](docs/features.md): how events, bands and venues behave
 - [Deployment](docs/deployment.md): apt repository and Debian package, container image, standalone binary
+- [Reverse proxy](docs/reverse-proxy.md): basic authentication with Caddy or nginx, and a token for MCP clients
 - [Backups](docs/backup.md): downloading or copying the database
 - [Development](docs/development.md): tech stack, project layout, running locally
 - [Building](docs/building.md): binaries, Debian packages, container image, releases

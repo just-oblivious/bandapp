@@ -1,7 +1,8 @@
 # Deployment
 
 bandapp has no authentication of its own; put it behind a reverse proxy that
-handles access control. That includes the [MCP endpoint](mcp.md) at `/mcp`,
+handles access control, such as the [basic authentication setups](reverse-proxy.md)
+for Caddy and nginx. That includes the [MCP endpoint](mcp.md) at `/mcp`,
 which can change content and is on unless turned off with `BANDAPP_MCP=false`.
 The `-db`, `-addr` and `-mcp` settings are listed under
 [Configuration](../README.md#configuration), and [backup.md](backup.md)

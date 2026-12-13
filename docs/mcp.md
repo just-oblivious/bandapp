@@ -31,9 +31,12 @@ claude mcp add --transport http bandapp https://bandapp.example.com/mcp
 ```
 
 Add `--header "Authorization: Basic …"` (or whatever your proxy asks for)
-when the proxy wants credentials. Clients that only support OAuth, such as
-custom connectors in the Claude apps, can't pass a fixed header; they need a
-proxy that lets them through some other way.
+when the proxy wants credentials. Custom connectors in Claude can also send
+[static headers](https://claude.com/docs/connectors/building/authentication#static-credentials-in-request-headers),
+either that `Authorization` header or a secret token in an `X-Api-Key` header
+that the proxy checks; [reverse-proxy.md](reverse-proxy.md#a-token-for-the-mcp-endpoint)
+shows how with Caddy and nginx. Clients that only support OAuth need a proxy
+that lets them through some other way.
 
 Browsers are refused for cross-origin requests, so a web page someone visits
 can't use the endpoint behind their back.
